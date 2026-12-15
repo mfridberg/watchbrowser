@@ -70,3 +70,43 @@ for(const id of ['tudor','seiko','astron'])test(id+' alignment',()=>{
     }
   }
 })
+
+test('Tudor lug bores and exterior seating',()=>{
+  const {root,parts:p}=assemble(new Group(),'tudor')
+  root.updateMatrixWorld()
+  for(const o of p.case.children)o.material.side=DoubleSide
+  for(const sy of [-1,1]){
+    // Pass through both lugs, then check for steel around the openings.
+    for(const offset of [0,.41,-.41,.76,-.76]){
+      const ray=new Raycaster(new Vector3(-25,sy*21.2,-2.06+offset),new Vector3(1,0,0))
+      const hits=ray.intersectObject(p.case)
+      if(Math.abs(offset)<.48)assert.equal(hits.length,0,'spring-bar bore obstructed')
+      else assert.ok(hits.length>=4,'missing lug wall')
+    }
+  }
+  // Measure the exposed flank independently of the threaded central seat.
+  const section=(x,y)=>{
+    const ray=new Raycaster(new Vector3(x,y,10),new Vector3(0,0,-1))
+    const hits=ray.intersectObject(p.case)
+    return [hits[0].point.z,hits.at(-1).point.z]
+  }
+  const [upper,lower]=section(-18.85,.1)
+  assert.ok(upper-lower>4&&upper-lower<4.4,'mid-case thickness')
+  for(const sign of [-1,1]){
+    const [shoulder]=section(-13.1,sign*21.2)
+    const [tip,base]=section(-12,sign*23.32)
+    assert.ok(shoulder>.2&&tip<-.9&&tip-base>1,'rounded lug shoulder and tip')
+  }
+  // Check the floor under the bearing and the outer rim of the rotor.
+  // The threaded lip of the back extends upward around the movement.
+  for(const [part,r] of [[p.bearing,.6],[p.rotor,12.65]]){
+    const interior=new Raycaster(new Vector3(r,0,0),new Vector3(0,0,-1))
+    const floor=interior.intersectObject(p.back)[0].point.z
+    assert.ok(floor<bounds(part).min.z,part.name+' clearance')
+  }
+  assert.ok(bounds(p.bezel).min.z>bounds(p.washer).max.z,'bezel clearance')
+  const insertHeight=r=>new Raycaster(new Vector3(r,0,10),new Vector3(0,0,-1)).intersectObject(p.insert)[0].point.z
+  assert.ok(insertHeight(15.5)>insertHeight(18.8)+.6,'insert slopes down toward the rim')
+  assert.ok(bounds(p.crystal).max.z>bounds(p.bezel).max.z+1.5,'raised acrylic')
+  assert.ok(Math.abs(bounds(p.cyclops).min.z-bounds(p.crystal).max.z)<.1,'loupe seating')
+})

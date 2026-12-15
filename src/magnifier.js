@@ -35,9 +35,9 @@ export function attachLens(part){
   }
   lens.onBeforeRender=(renderer,scene,camera)=>{
     normal.set(0,0,1).transformDirection(lens.matrixWorld)
-    const power=T.MathUtils.smoothstep(normal.z,.89,.999)*(1-T.MathUtils.smoothstep(part.position.z,6.6,10))
+    const power=T.MathUtils.smoothstep(normal.z,.89,.999)*(1-T.MathUtils.smoothstep(part.position.z-part.userData.z,.06,3.46))
     uniforms.loupePower.value=0
-    if(!power||part.position.z<6||lens.material!==m)return
+    if(!power||part.position.z<part.userData.z-.5||lens.material!==m)return
     renderer.getDrawingBufferSize(size)
     centre.set(10.96,0,0).applyMatrix4(lens.matrixWorld)
     const magnification=camera.position.z/(camera.position.z-centre.z)

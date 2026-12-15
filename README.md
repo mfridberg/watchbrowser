@@ -10,16 +10,16 @@ Open [index.html](index.html) directly in a modern browser with WebGL 2. All thr
 - Drag to rotate. Shift-drag, right-drag or move two fingers together to pan. Scroll or pinch to zoom.
 - Press **M** or choose the gear button to open the movement. This hides the case, dial and other obstructing layers. Drag **Explosion** to separate the working parts. Press **M** again to restore your previous watch angle, zoom and spacing.
 - Select a part or label, then choose **Isolate part** for an unobstructed view. **Parts index** searches 39 Tudor entries, 44 Grand Seiko entries or 35 Astron entries and opens an isolated part directly.
-- Set **Explosion** to 0% to put the watch together. The cube menu also offers front, back and case profile views.
+- Set **Explosion** to 0% to put the watch together. The cube menu offers front, back and case profile views. Choose **Opposite side** to see the curve under the lugs from the side without the crown.
 - Pause with Space or the round button. The speed selector ranges from one-eighth speed to 60×. Use R to reset the view. Press Escape to close an inspector.
 
 ## Reconstruction
 
-The perspective camera uses a longer working distance as the layers separate. Zoom changes the focal length, so you can inspect a small part without the camera passing through the watch. The on-screen labels and picking rays follow the same projection.
+The perspective camera uses a longer working distance as the layers separate. **Case profile** looks straight at the crown with a long lens to minimize perspective distortion. Zoom changes the focal length, so you can inspect a small part without the camera passing through the watch. The on-screen labels and picking rays follow the same projection.
 
 All three models depict the watch head without the bracelet. The cases, dials, movements, finishes and markings were built in code using reference photographs and calibre data. The hands, calendar and winding system use simulated elapsed time. The animation keeps running when the parts separate.
 
-The blue 1976 Tudor Prince Oysterdate Submariner has a patinated insert, aged luminous plots, a curved steel mid-case and crown guards. In assembled front view the cyclops samples the live image under the lens to enlarge the date. The effect fades when the crystal lifts away or is viewed obliquely. The ETA 2784 balance oscillates at 4 Hz, advancing the seconds hand eight times per second.
+The blue 1976 Tudor Prince Oysterdate Submariner has a patinated insert, aged luminous plots, a curved steel mid-case, drilled lugs and rounded crown guards. The brushed lug tops meet polished steel sides at a narrow bevel. In assembled front view the cyclops samples the live image under the lens to enlarge the date. The effect fades when the crystal lifts away or is viewed obliquely. The ETA 2784 balance oscillates at 4 Hz, advancing the seconds hand eight times per second.
 
 The Grand Seiko has a textured white dial, a titanium case and an exhibition back. Its blue seconds hand glides continuously. The 9R65 glide wheel makes eight revolutions per second. At ⅛× it turns once per second. The reserve indicator illustrates six hours on a moving wrist followed by six hours at rest.
 
@@ -30,6 +30,7 @@ The open movement view is a selective cutaway. The machined finishes, wheel prof
 ## References
 
 - [Sotheby’s 1976 example](https://www.sothebys.com/en/auctions/ecatalogue/2019/important-watches-hk0862/lot.2210.html) documents the navy dial, reference, 39 mm case and 25-jewel movement.
+- [Hodinkee’s 1976 blue Snowflake](https://shop.hodinkee.com/products/1976-tudor-submariner-reference-9411-0-blue-snowflake) shows the crown-side silhouette, curved lugs, sloping insert and raised crystal.
 - [Ben Wright Vintage Watches](https://www.benwrightvintagewatches.co.uk/watch.php?watch=350) shows close-ups of the dial, bezel, lugs, case back and rotor.
 - [Ranfft movement database](https://ranfft.org/caliber/4168-ETA-2784) gives the movement dimensions and rate.
 - [Boley](https://www.boley.de/en/caliber/watchmovements/eta/4489) lists components of the ETA 2784.

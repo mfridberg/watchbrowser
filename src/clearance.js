@@ -1,17 +1,17 @@
 import * as T from 'three'
 import {TAU,mesh,steel} from './workshop.js'
 
-// Bore a polygonal cylinder through the already batched meshes. Vertices
+// Bore a polygonal cylinder through non-indexed triangles. Vertices
 // created along a cut interpolate the old UVs and shading normals.
-function bore(part,r,from,to,alongX=false,z=0){
-  const count=20,planes=[]
+export function drill(meshes,r,alongX,z,y=0,count=20){
+  const planes=[]
   for(let i=0;i<count;i++){
     const a=TAU*(i+.5)/count,c=Math.cos(a),s=Math.sin(a)
     const limit=r*Math.cos(Math.PI/count)
-    planes.push(alongX?p=>p[1]*c+(p[2]-z)*s-limit:p=>p[0]*c+p[1]*s-limit)
+    planes.push(alongX?p=>(p[1]-y)*c+(p[2]-z)*s-limit:p=>p[0]*c+p[1]*s-limit)
   }
   if(alongX)planes.unshift(p=>-p[0])
-  for(const o of part.children){
+  for(const o of meshes){
     const src=o.geometry.attributes
     const position=[],normal=[],uv=[]
     function vertex(i){
@@ -25,7 +25,7 @@ function bore(part,r,from,to,alongX=false,z=0){
     }
     for(let i=0;i<src.position.count;i+=3){
       let poly=[vertex(i),vertex(i+1),vertex(i+2)]
-      if(poly.every(p=>p[1]>r)||poly.every(p=>p[1]<-r)||
+      if(poly.every(p=>p[1]>y+r)||poly.every(p=>p[1]<y-r)||
          (alongX?poly.every(p=>p[0]<=0)||poly.every(p=>p[2]>z+r)||poly.every(p=>p[2]<z-r):
            poly.every(p=>p[0]>r)||poly.every(p=>p[0]<-r))){
         emit(poly);continue
@@ -55,6 +55,11 @@ function bore(part,r,from,to,alongX=false,z=0){
     o.geometry.dispose()
     o.geometry=geo
   }
+}
+
+function bore(part,r,from,to,alongX=false,z=0){
+  const count=20
+  drill(part.children,r,alongX,z,0,count)
   // Inner lining with normals facing the axis.
   const lining=new T.CylinderGeometry(r,r,to-from,count,1,true)
   lining.rotateX(Math.PI/2).scale(-1,1,1)

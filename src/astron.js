@@ -1,11 +1,11 @@
 import * as T from 'three'
-import {PI,TAU,polar,group,mesh,canvasMap,standard,grain,wear,rand,brushing,perlage,steel,silver,lathed,satin,dark,black,gold,pale,bronze,tube,torus,ring,box,turned,rim,path,hole,cut,teeth,wheel,screw,jewel} from './workshop.js'
+import {PI,polished,TAU,polar,group,mesh,canvasMap,standard,grain,wear,rand,brushing,perlage,steel,silver,lathed,satin,dark,black,gold,pale,bronze,tube,torus,ring,box,turned,rim,path,hole,cut,teeth,wheel,screw,jewel} from './workshop.js'
 import {glass} from './exterior.js'
 
 // Save the unmodified finish before the renderer adds contact shading.
 const latheFinish=lathed.onBeforeCompile
-const polish=standard(0xffce73,.93,.153)
-const edge=standard(0xffe6ae,.72,.23)
+const polish=polished(0xffce73,.93,.153,.215)
+const edge=polished(0xffe6ae,.82,.22)
 const shade=standard(0x56301b,.82,.22)
 const ink=standard(0x241d19,.5,.3)
 const cell=[6.23,-6.51]
@@ -60,7 +60,7 @@ function dialPrint(c){
 }
 function casing(part){
   const grainMap=canvasMap(1024,hammered)
-  const texture=standard(0xffd686,.719,.349,{map:grainMap,bumpMap:grainMap,bumpScale:.076})
+  const texture=standard(0xffd686,.82,.515,{map:grainMap,roughnessMap:grainMap,bumpMap:grainMap,bumpScale:.24})
   const g=part('case',0,4)
   // Trace the cushion outline around the two short, recessed strap seats.
   const contour=new T.Shape()

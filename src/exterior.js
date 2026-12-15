@@ -88,37 +88,71 @@ export function glass(opacity){
   }
   return m
 }
+// The thick acrylic skirt reflects the dark bezel below it and the
+// softboxes above. Keep the centre clear for the dial and date loupe.
+function acrylic(){
+  const m=glass(.082),base=m.onBeforeCompile
+  m.onBeforeCompile=shader=>{
+    base(shader)
+    shader.vertexShader='varying vec3 vCrystal;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nvCrystal=position;')
+    shader.fragmentShader='varying vec3 vCrystal;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      float wall=smoothstep(14.03,14.61,length(vCrystal.xy));
+      float shoulder=smoothstep(1.48,2.52,vCrystal.z);
+      float internal=wall*(1.-.62*shoulder);
+      vec3 tint=vec3(.044,.059,.084)+.33*outgoingLight;
+      outgoingLight=mix(outgoingLight,tint,internal);
+      diffuseColor.a=max(diffuseColor.a,wall*(.73-.17*shoulder));
+      #include <opaque_fragment>`)
+  }
+  return m
+}
 export function exterior(part){
   let g=part('insert',5.06,54.1)
-  rim(g,15.36,18.95,.34,0,navy)
-  ring(g,15.37,18.94,.174,print(canvasMap(2048,bezelArt),.19,.4))
-  g=part('pearl',5.34,54.45)
-  torus(g,.82,.1,0,steel,0,17.35)
-  const pip=mesh(g,new T.SphereGeometry(.76,32,18),paint,0,17.35,0)
+  // Conical insert seated on the steel bezel. The artwork and pearl
+  // follow the same slope so they stay flush throughout the explosion.
+  const slope=.21
+  const height=r=>.275-slope*(r-15.36)
+  turned(g,[[15.36,.055],[18.95,height(18.95)-.22],[18.95,height(18.95)],[15.36,.275]],navy)
+  const art=ring(g,15.37,18.94,.008,print(canvasMap(2048,bezelArt),.28,.39)).geometry
+  const vertices=art.attributes.position
+  for(let i=0;i<vertices.count;i++)vertices.setZ(i,height(Math.hypot(vertices.getX(i),vertices.getY(i))))
+  art.computeVertexNormals()
+  g=part('pearl',5.06+height(17.35)+.095,54.45)
+  const mount=group(g,0,17.35)
+  mount.rotation.x=-Math.atan(slope)
+  torus(mount,.82,.1,0,steel)
+  const pip=mesh(mount,new T.SphereGeometry(.76,32,18),paint)
   pip.scale.z=.55
   const dome=pip.geometry.attributes.position
   for(let i=0;i<dome.count;i++)dome.setZ(i,Math.max(-.176,dome.getZ(i)))
   g=part('bezel',4.24,53)
-  turned(g,[[15.05,-1.02],[18.6,-1.02],[19.58,-.54],[19.58,.48],[19.18,1.08],[18.96,1.08],[18.96,.6],[15.35,.6],[15.35,1.05],[15.05,1.05]],steel)
-  ring(g,15.36,18.94,.61,lathed)
-  torus(g,15.22,.11,1.04,silver);torus(g,19.1,.09,1.03,silver)
-  // Scallops, with a bright sloping facet on the front and back.
-  for(let i=0;i<90;i++){
-    const a=TAU*i/90,p=group(g,...polar(19.52,a))
-    p.rotation.z=-a
-    const tooth=cut(p,[[-.6,-.36],[.6,-.36],[.38,.29],[.23,.41],[-.23,.41],[-.38,.29]],1.03,0,silver,.06)
-    const pos=tooth.geometry.attributes.position
-    for(let k=0;k<pos.count;k++){
-      const v=pos.getY(k)
-      pos.setZ(k,pos.getZ(k)*(1-v*.85))
-    }
-    tooth.geometry.computeVertexNormals()
+  // Broad, shallow scallops across the top lip. Fade the cutter into
+  // the sloping shoulder, leaving the lower steel band uninterrupted.
+  const flutes=60
+  const bezel=turned(g,[[15.05,-1.02],[18.66,-1.02],[18.88,-.96],[19.53,-.42],
+    [19.63,-.31],[19.68,-.19],[19.7,.015],[19.67,.108],[19.58,.184],
+    [19.26,.352],[19.16,.378],[18.96,.378],[18.96,.106],[15.35,.866],
+    [15.35,1.08],[15.05,1.08]],steel,0,0,0,flutes*16)
+  const edge=bezel.geometry.attributes.position
+  for(let i=0;i<edge.count;i++){
+    const x=edge.getX(i),y=edge.getY(i),z=edge.getZ(i),r=Math.hypot(x,y)
+    if(r<19.2||z<=-.31)continue
+    const cut=.5+.5*Math.cos(flutes*Math.atan2(y,x))
+    const depth=cut*T.MathUtils.smoothstep(r,19.2,19.65)*T.MathUtils.smoothstep(z,-.31,.015)
+    const scale=1-.19*depth/r
+    edge.setXYZ(i,x*scale,y*scale,z-.225*depth)
   }
+  bezel.geometry.computeVertexNormals()
+  torus(g,15.21,.087,1.05,silver);torus(g,19.06,.049,.366,silver)
   g=part('crystal',5.02,44)
-  turned(g,[[.001,.74],[13.74,.74],[14.25,.49],[14.25,-2.14],[14.91,-2.14],[14.91,.73],[14.8,1.1],[14.41,1.4],[13.9,1.49],[.001,1.49]],glass(.066))
-  torus(g,14.74,.12,1.11,glass(.51))
+  turned(g,[[.001,1.52],[13.74,1.52],[14.25,1.12],[14.25,-2.14],[14.91,-2.14],
+    [14.91,1.23],[14.89,1.51],[14.78,1.84],[14.44,2.38],[14.32,2.48],
+    [14.11,2.52],[12.32,2.56],[.001,2.59]],acrylic())
+  torus(g,14.89,.062,1.41,glass(.54))
+  torus(g,14.35,.066,2.43,glass(.42))
   torus(g,14.66,.14,-2,glass(.5))
-  g=part('cyclops',6.54,45.55)
+  g=part('cyclops',7.61,45.55)
   const lens=new T.SphereGeometry(1,56,36)
   const lp=lens.attributes.position
   const squash=t=>Math.sign(t)*Math.pow(Math.abs(t),.67)
@@ -126,7 +160,7 @@ export function exterior(part){
     lp.setXYZ(i,squash(lp.getX(i))*2.94,squash(lp.getY(i))*2.25,Math.max(-.04,lp.getZ(i))*1.28)
   }
   lens.computeVertexNormals()
-  mesh(g,lens,glass(.23),10.96,0,0)
+  mesh(g,lens,glass(.32),10.96,0,0)
   g=part('seconds',4.67,32.2)
   box(g,.19,17.5,.1,0,4.52,0,silver)
   const diamond=(d,y)=>[[0,y+d],[d,y],[0,y-d],[-d,y]]
@@ -176,18 +210,26 @@ export function exterior(part){
   for(let i=0;i<11;i++)torus(stem,.51,.078,19.54+i*.17,steel)
   g=part('crown',-.2,-.2)
   const crown=group(g,21.32,0);crown.rotation.y=PI/2
-  rim(crown,.64,3.17,2.92,0,steel)
-  teeth(crown,3.21,36,.48,.33,2.68,0,silver)
-  torus(crown,3.05,.16,1.27,steel)
-  tube(crown,2.92,.34,1.39,satin)
-  const emblem=group(crown,0,0,1.64)
-  for(let i=-2;i<=2;i++){
-    const x=i*.79,y=1.48-i*i*.23
-    cut(emblem,[[x*.45-.19,-.8],[x*.45+.19,-.8],[x,y]],.13,0,steel)
-    tube(emblem,.165,.13,0,silver,x,y)
+  const grip=turned(crown,[[.64,-1.46],[3.22,-1.46],[3.49,-1.25],[3.49,1.12],
+    [3.15,1.34],[2.92,1.46],[2.7,1.53],[.64,1.53]],steel,0,0,0,36*6)
+  const ridges=grip.geometry.attributes.position
+  for(let i=0;i<ridges.count;i++){
+    const x=ridges.getX(i),y=ridges.getY(i)
+    if(Math.hypot(x,y)<3.3)continue
+    const scale=1-.082*(.5+.5*Math.cos(36*Math.atan2(y,x)))**.68
+    ridges.setXY(i,x*scale,y*scale)
   }
-  box(emblem,1.7,.24,.14,0,-1.07,0,steel)
-  for(let i=-1;i<2;i++)tube(emblem,.14,.12,0,steel,i*.55,-1.75)
+  grip.geometry.computeVertexNormals()
+  tube(crown,2.71,.16,1.45,satin)
+  const emblem=group(crown,0,0,1.595)
+  emblem.rotation.z=PI/2
+  for(let i=-2;i<=2;i++){
+    const x=i*.72,y=1.48-i*i*.21
+    cut(emblem,[[x*.45-.15,-1],[x*.45+.15,-1],[x+.05,y],[x-.05,y]],.13,0,steel)
+    mesh(emblem,new T.SphereGeometry(.164,16,10),silver,x,y).scale.z=.72
+  }
+  torus(emblem,.74,.092,.008,silver,0,-1.05).scale.y=.29
+  for(let i=-1;i<2;i++)mesh(emblem,new T.SphereGeometry(.145,16,10),silver,i*.64,-1.77+i*i*.15).scale.z=.72
   g=part('spacer',-.28,-5.7)
   rim(g,13.07,15.17,3.48,0,lathed,.12)
   torus(g,14.96,.12,1.71,steel)
@@ -195,8 +237,8 @@ export function exterior(part){
   g=part('seal',-2.698,-47.6)
   torus(g,15.93,.36,0,black).scale.z=.179
   g=part('back',-4.15,-56)
-  turned(g,[[.01,-2.18],[13.1,-2.18],[13.45,-1.99],[14.48,-.41],[16.44,.02],[17.04,.61],[17.04,1.17],[16.84,1.39],[15.35,1.39],[15.02,1.89],[14.28,1.89],[14.28,.29],[12.36,-1.47],[.01,-1.47]],steel)
-  teeth(g,13.9,132,.74,.34,1.19,-1.14,silver)
+  turned(g,[[.01,-.89],[13.1,-.89],[13.42,-.8],[13.84,-.53],[14.04,-.17],[16.49,.34],[16.92,.56],[17.04,.74],[17.04,1.17],[16.84,1.39],[15.35,1.39],[15.02,1.89],[14.28,1.89],[14.28,.61],[12.36,-.24],[.01,-.24]],steel)
+  teeth(g,13.66,132,.52,.33,.41,-.49,silver)
   for(let i=0;i<4;i++)torus(g,15.04,.115,1.23+i*.24,lathed)
   const inside=canvasMap(1024,c=>{
     brushing(c)
@@ -206,9 +248,9 @@ export function exterior(part){
     c.fillText('PATENTED',0,-55);c.fillText('STAINLESS STEEL',0,32)
     c.font='27px Arial';c.fillText('9411',0,118)
   })
-  ring(g,0,12.36,-1.46,print(inside,.78,.36))
-  torus(g,12.36,.1,-1.46,silver)
-  const back=ring(g,0,13.14,-2.19,print(canvasMap(1024,c=>{
+  ring(g,0,12.36,-.23,print(inside,.78,.36))
+  torus(g,12.36,.1,-.23,silver)
+  const back=ring(g,0,13.14,-.9,print(canvasMap(1024,c=>{
     brushing(c);c.fillStyle='#555451';c.font='47px Georgia'
     const text='ORIGINAL OYSTER CASE BY ROLEX GENEVA    '
     for(let i=0;i<text.length;i++){

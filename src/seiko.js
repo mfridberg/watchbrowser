@@ -1,9 +1,9 @@
 import * as T from 'three'
-import {PI,TAU,polar,group,mesh,canvasMap,standard,grain,rand,brushing,steel,silver,lathed,satin,dark,black,gold,tube,torus,ring,box,turned,rim,path,hole,cut,teeth} from './workshop.js'
+import {PI,polished,TAU,polar,group,mesh,canvasMap,standard,grain,rand,brushing,steel,silver,lathed,satin,dark,black,gold,tube,torus,ring,box,turned,rim,path,hole,cut,teeth} from './workshop.js'
 import {middleCase} from './case.js'
 import {glass} from './exterior.js'
 
-const mirror=standard(0xf1f3f5,.98,.097)
+const mirror=polished(0xf1f3f5,.98,.097,.07)
 const bright=standard(0xf9fcff,.48,.25)
 const blued=standard(0x094298,.64,.19)
 const shadow=standard(0x333943,.83,.3)

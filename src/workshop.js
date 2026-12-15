@@ -122,10 +122,38 @@ export function brushing(c,circular=true){
   grain(c,20)
 }
 const brushed=canvasMap(1024,c=>brushing(c)), straight=canvasMap(1024,c=>brushing(c,false))
-export const steel=standard(0xe4e3df,.97,.16), silver=standard(0xfaf8f3,.88,.25),
-  lathed=standard(0xffffff,.80,.314,{map:brushed}), satin=standard(0xffffff,.79,.286,{map:straight}),
+// A linear relief map controls both the scattering and the normal at a
+// scratch. Colour stays constant as the highlight travels over the metal.
+function relief(map){
+  const texture=map.clone()
+  texture.colorSpace=T.NoColorSpace
+  texture.wrapS=texture.wrapT=T.RepeatWrapping
+  return texture
+}
+const circularGrain=relief(brushed),linearGrain=relief(straight)
+const savedSeed=seed
+const hairlines=relief(canvasMap(1024,c=>{
+  c.fillStyle='#959595';c.fillRect(-500,-500,1000,1000)
+  for(let i=0;i<360;i++){
+    const x=rand()*1000-500,y=rand()*1000-500,r=9+rand()*105
+    const haze=c.createRadialGradient(x,y,0,x,y,r)
+    haze.addColorStop(0,i%2?'#ffffff1d':'#0000001a')
+    haze.addColorStop(1,'#95959500')
+    c.fillStyle=haze;c.fillRect(x-r,y-r,2*r,2*r)
+  }
+  wear(c,2700,.64)
+  grain(c,19)
+}))
+seed=savedSeed
+export function polished(color,metalness,roughness,depth=.17){
+  return standard(color,metalness,roughness*1.71,{roughnessMap:hairlines,bumpMap:hairlines,bumpScale:depth})
+}
+export const steel=polished(0xe4e3df,.97,.16), silver=polished(0xfaf8f3,.91,.225),
+  lathed=standard(0xffffff,.87,.39,{map:brushed,roughnessMap:circularGrain,bumpMap:circularGrain,bumpScale:.44}),
+  satin=new T.MeshPhysicalMaterial({color:0xffffff,metalness:.89,roughness:.36,anisotropy:.51,
+    map:straight,roughnessMap:linearGrain,bumpMap:linearGrain,bumpScale:.48}),
   dark=standard(0x41444a,.87,.23), black=standard(0x171b20,.14,.56),
-  gold=standard(0xeeb65b,.86,.24), pale=standard(0xffda8b,.84,.21),
+  gold=polished(0xeeb65b,.9,.226), pale=polished(0xffda8b,.9,.202),
   bronze=standard(0x974f21,.82,.32), ruby=standard(0xaa093c,.35,.13), blue=standard(0x143964,.86,.16)
 // Circular brushing catches a pair of diffuse streaks across turned faces.
 lathed.onBeforeCompile=shader=>{
@@ -214,7 +242,7 @@ export function cut(g,s,h,z,m,b=.03,x=0,y=0){
   if(Array.isArray(s))s=path(s)
   b=Math.min(b,h*.45)
   const geo=new T.ExtrudeGeometry(s,{depth:h-2*b,bevelEnabled:b>0,bevelThickness:b,bevelSize:b,bevelSegments:3,curveSegments:36})
-  if(m.map){
+  if(m.map||m.bumpMap){
     const pos=geo.attributes.position,uv=geo.attributes.uv
     geo.computeBoundingBox()
     const size=geo.boundingBox.getSize(new T.Vector3())

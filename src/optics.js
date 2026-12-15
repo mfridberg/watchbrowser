@@ -6,6 +6,13 @@ const ring=Array.from({length:32},(_,i)=>{
   return [Math.cos(t),Math.sin(t)]
 })
 
+// A rotation can put a component of the unit axis a fraction above 1.
+// Keep the projected span finite when the watch is exactly edge-on.
+export function projectedSpan(component,length,diameter){
+  const axial=Math.min(1,Math.abs(component))
+  return length*axial+diameter*Math.sqrt(1-axial*axial)
+}
+
 // Estimate the projected limits in millimetres at the centre of focus.
 // Include the crown on its transverse axis as well as both ends of the stack.
 export function fitPerspective(parts,rotation,f,distance,shiftX,shiftY,width,height){

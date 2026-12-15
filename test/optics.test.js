@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {PerspectiveCamera,Raycaster,Vector3} from 'three'
-import {positionCamera} from '../src/optics.js'
+import {positionCamera,projectedSpan} from '../src/optics.js'
 
 test('perspective magnifies the foreground and keeps the focus plane to scale',()=>{
   const camera=new PerspectiveCamera()
@@ -28,5 +28,14 @@ test('camera shift and picking agree in portrait and landscape, even at high zoo
         assert.ok(Math.abs(ndc.z)<1)
       }
     }
+  }
+})
+
+test('edge-on rotations keep the watch in frame despite rounding',()=>{
+  for(const sign of [-1,1]){
+    assert.equal(projectedSpan(sign*(1+Number.EPSILON),9,38),9)
+    assert.equal(projectedSpan(sign,126,38),126)
+    assert.equal(projectedSpan(0,9,38),38)
+    assert.ok(Math.abs(projectedSpan(sign*.6,9,38)-35.8)<1e-8)
   }
 })

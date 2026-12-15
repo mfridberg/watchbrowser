@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {assemble,place} from './assembly.js'
 import {group,studio,TAU} from './workshop.js'
-import {fitPerspective,positionCamera} from './optics.js'
+import {fitPerspective,positionCamera,projectedSpan} from './optics.js'
 import {contact} from './contact.js'
 import {attachLens} from './magnifier.js'
 import {calibres} from './calibres.js'
@@ -45,11 +45,11 @@ export function createScene(canvas){
     previousFrame=null
   }
   const state={dark:false,movement:false,explode:.76,run:true,speed:1,zoom:1,panX:0,panY:0,selected:null,solo:false,hover:null,drawer:false}
-  let profile=false,activePreset
+  let profile=false,lensPower=0,activePreset
   let width,height,scale=0,angle,tilt,twist,zoom=1,slide=0,spread=state.explode
   const desired=new T.Quaternion(),temp=new T.Quaternion(),axis=new T.Vector3()
   function home(view='default'){
-    activePreset=view;profile=view==='profile'
+    activePreset=view;profile=view==='profile'||view==='opposite'
     state.panX=state.panY=0;state.zoom=1
     const portrait=height>width*1.12
     angle=portrait?(width<690?1.12:.77):.226
@@ -63,7 +63,9 @@ export function createScene(canvas){
     }
     if(view==='front'){angle=twist=tilt=0}
     if(view==='back'){angle=twist=0;tilt=-Math.PI}
-    if(view==='profile'){angle=-Math.PI/2;tilt=-1.375;twist=0}
+    if(view==='profile'){angle=-Math.PI/2;tilt=-Math.PI/2;twist=0}
+    // A low view of the opposite flank reveals the return under the lugs.
+    if(view==='opposite'){angle=Math.PI/2;tilt=Math.PI/2+.115;twist=0}
     if(view==='detail'){angle=0;tilt=-.39;twist=0}
     desired.setFromAxisAngle(axis.set(0,0,1),angle)
     desired.multiply(temp.setFromAxisAngle(axis.set(0,1,0),tilt))
@@ -178,7 +180,8 @@ export function createScene(canvas){
     const h=height-(width<=800&&!landscape?slide*Math.min(258,height*.42):0)
     // Size the projection from the length of the central axis and the rim radius.
     const n=v.set(0,0,1).applyQuaternion(root.quaternion)
-    const extent=a=>Math.max(quartz?42:gs?52:50,(9+(quartz?125:gs?120:117)*f)*Math.abs(a)+(quartz?33:gs?40:38)*Math.sqrt(1-a*a))
+    const stackLength=9+(quartz?125:gs?120:117)*f
+    const extent=a=>Math.max(quartz?42:gs?52:50,projectedSpan(a,stackLength,quartz?33:gs?40:38))
     let fit=Math.min(w*.928/extent(n.x),h*.69/extent(n.y))
     if(state.movement){
       const size=quartz||gs?31:26
@@ -187,13 +190,17 @@ export function createScene(canvas){
     }
     // A long lens for close study and a wider angle as the layers spread.
     // Zoom changes focal length, so even at 7x the camera stays outside.
-    const distance=solo?Math.max(7,solo.userData.size*2.9):
-      state.movement?116+48*f:165+119*f
+    // Ease toward a long lens for a true side elevation, keeping scale
+    // continuous when the user starts orbiting again.
+    const focal=state.movement?116+48*f:165+119*f
+    const workingDistance=profile?(activePreset==='opposite'?300:1050):focal
+    lensPower=lensPower?T.MathUtils.lerp(lensPower,1/workingDistance,ease):1/workingDistance
+    const distance=solo?Math.max(7,solo.userData.size*2.9):1/lensPower
     const halfLength=solo?0:state.movement?16*f:(quartz?66:62)*f
     const nearRatio=n.z*halfLength/distance
     const perspective=1/(1-nearRatio*nearRatio)
     fit/=perspective
-    if(profile&&!solo)fit=Math.min(fit*1.35,w*.79/50)
+    if(profile&&!solo)fit=Math.min(fit*1.49,w*.84/50,h*.72/(16+125*f))
     const offset=halfLength*nearRatio*perspective
     if(!solo&&!state.movement&&!profile){
       fit=Math.min(fit,fitPerspective(parts,root.quaternion,f,distance,n.x*offset,n.y*offset,w,h))
@@ -208,7 +215,7 @@ export function createScene(canvas){
     const x=(w-width)/2+state.panX-n.x*shift
     const y=(height-h)/2-state.panY+(width<690?-.023:.001)*h-n.y*shift
     const motionTime=quartz&&time%1>.052?Math.floor(time)+.052:time
-    const renderKey=[width,height,px,x,y,spread,...root.quaternion,motionTime,lightAngle].map(n=>n.toFixed(5)).join('/')+'-'+state.selected+'-'+state.hover+'-'+state.solo+'-'+state.movement+'-'+state.dark
+    const renderKey=[width,height,px,x,y,distance,spread,...root.quaternion,motionTime,lightAngle].map(n=>n.toFixed(5)).join('/')+'-'+state.selected+'-'+state.hover+'-'+state.solo+'-'+state.movement+'-'+state.dark
     if(renderKey===previousFrame)return previousInfo
     previousFrame=renderKey
     positionCamera(camera,width,height,distance*px,x,y)
