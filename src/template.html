@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tudor Snowflake — Ref. 9411/0</title>
+  <style>/*STYLE*/</style>
+</head>
+<body>
+<main id="viewer">
+  <div class="paper"></div><div id="shadows"></div>
+  <canvas id="watch" tabindex="0" aria-label="Interactive 3D watch. Drag or use arrow keys to rotate. Use the parts index for keyboard selection."></canvas>
+  <div id="labels"></div><div id="tooltip" hidden></div>
+  <header>
+    <div class="wordmark tudorOnly">
+      <svg viewBox="0 0 34 41" width="27" height="32" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M1 1Q9 7 17 1Q25 7 33 1V16Q33 29 17 40Q1 29 1 16ZM4.2 6.1Q9 8.3 15.6 5.6V15H4.2ZM18.4 5.6Q24 8.3 29.8 6.1V15H18.4ZM4.3 18H29.7Q29 28 17 36.2Q5 28 4.3 18Z"/></svg>
+      TUDOR
+    </div>
+    <div class="wordmark gsMark">Grand Seiko</div>
+    <div class="wordmark astronMark astronOnly">SEIKO</div>
+    <span class="ref">REF. 9411/0</span>
+    <div id="watches" role="group" aria-label="Choose watch">
+      <button id="tudor" aria-pressed="true" title="Tudor Submariner 9411/0"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#243f5c" stroke="#969faa" stroke-width="1.5"/><circle cx="16" cy="16" r="11.5" stroke="#a2aab2" fill="#15293e"/><circle cx="16" cy="16" r="9" fill="none" stroke="#efdbba" stroke-width="2.8" stroke-dasharray="2.45 2.26"/><path d="M10 12l6 4 7-5" fill="none" stroke="#fee9c9" stroke-width="1.6"/><path d="M14.4 2h3.2L16 4.5Z" fill="#f3e7d3"/></svg>Tudor</button>
+      <button id="seiko" aria-pressed="false" title="Grand Seiko SBGA211"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.8" fill="#f9fafb" stroke="#adb1b8" stroke-width="2.2"/><circle cx="16" cy="16" r="10.6" fill="none" stroke="#565960" stroke-width="3.7" stroke-dasharray="1.23 4.32"/><path d="M9 11l7 5 9-7" fill="none" stroke="#383b43" stroke-width="1.5"/><path d="M5 19l14-4" stroke="#1057a3"/></svg>Grand Seiko</button>
+      <button id="astron" aria-pressed="false" title="Seiko Quartz Astron 35SQ"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y=".5" width="30" height="31" rx="11" fill="#c59a4b"/><circle cx="16" cy="16" r="13.2" fill="#ffefc8" stroke="#996421" stroke-width="1.2"/><circle cx="16" cy="16" r="10.4" fill="none" stroke="#8d632f" stroke-width="3.5" stroke-dasharray="1.15 4.295"/><path d="M9 12l7 4 9-6" fill="none" stroke="#442e15" stroke-width="1.55"/><path d="M5 20l14-5" stroke="#8d632f"/></svg>Astron</button>
+    </div>
+    <div class="actions">
+      <button id="toggleLabels" aria-pressed="true" aria-label="Labels"><span>Labels</span><i></i></button>
+      <button id="index" aria-label="Parts index" class="pill" data-icon="list">Parts index</button>
+      <button id="help" class="pill circle" aria-label="About and controls" title="About and controls" data-icon="help"></button>
+    </div>
+  </header>
+  <div class="caption"><h1>Snowflake</h1><p>Prince Oysterdate Submariner <b>·</b> 1976</p></div>
+  <div class="dock">
+    <div class="bar">
+      <button id="play" class="circle" aria-label="Pause movement" title="Pause movement" data-icon="pause"></button>
+      <div class="speeds">
+        <button id="speed" aria-haspopup="true" aria-expanded="false" title="Movement speed"><span>1×</span><i data-icon="down"></i></button>
+        <div id="rates" class="menu" hidden><button data-rate=".125">⅛×</button><button data-rate="1" class="active">1×</button><button data-rate="10">10×</button><button data-rate="60">60×</button></div>
+      </div>
+      <i class="split"></i>
+      <label for="explode"><i data-icon="layers"></i>Explosion</label>
+      <input id="explode" type="range" min="0" max="100" value="76" aria-label="Explosion">
+      <output for="explode" id="amount">76%</output>
+      <i class="split"></i>
+      <button id="background" title="Dark background (D)" aria-label="Dark background" aria-pressed="false" aria-keyshortcuts="D">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <button id="relight" title="Rotate studio light (L)" aria-label="Rotate studio light" aria-keyshortcuts="L" data-icon="sun"></button>
+      <button id="reset" title="Reset view (R)" aria-label="Reset view" data-icon="reset"></button>
+    </div>
+    <p class="hint"><span>Drag to rotate</span><b>·</b><span>Scroll to zoom</span><b>·</b><span>Click a part to inspect</span></p>
+  </div>
+  <nav aria-label="View controls">
+    <div class="toolset">
+      <button id="plus" data-icon="plus" title="Zoom in" aria-label="Zoom in"></button>
+      <button id="minus" data-icon="minus" title="Zoom out" aria-label="Zoom out"></button>
+    </div>
+    <button id="movement" class="toolset" data-icon="gear" aria-pressed="false" aria-label="Open movement" title="Open movement (M)"></button>
+    <button id="views" class="toolset" data-icon="cube" aria-label="Choose view" aria-expanded="false" title="Choose view"></button>
+    <div id="angles" class="menu" hidden>
+      <button data-view="default">Exploded view</button><button data-view="movement">Open movement</button><button data-view="front">Assembled front</button><button data-view="back">Assembled back</button><button data-view="profile">Case profile</button>
+      <button id="light" title="Rotate studio light (L)" aria-keyshortcuts="L">Rotate light <kbd>L</kbd></button>
+    </div>
+    <button id="full" class="toolset" data-icon="expand" aria-label="Full screen" title="Full screen"></button>
+  </nav>
+  <aside id="panel" aria-label="Part inspector" hidden></aside>
+  <dialog id="guide" aria-labelledby="aboutTitle">
+    <button class="dismiss" data-icon="close" aria-label="Close"></button>
+    <small>REFERENCE 9411/0</small>
+    <h2 id="aboutTitle">Explore the Snowflake</h2>
+    <dl>
+      <dt>Rotate</dt><dd>Drag or use arrow keys</dd>
+      <dt>Pan</dt><dd>Shift-drag, right-drag or use two fingers</dd>
+      <dt>Zoom</dt><dd>Scroll, pinch or press + and −</dd>
+      <dt>Inspect</dt><dd>Choose a part, a label or an index entry</dd>
+      <dt>Assemble</dt><dd>Slide Explosion to 0% or use the cube menu</dd>
+      <dt>Open movement</dt><dd>Press M or tap the gear to expose the running train. Move the slider to separate its parts.</dd>
+      <dt>Background</dt><dd>Tap the half-filled circle or press D for a dark studio. Press again to switch back.</dd>
+      <dt>Lighting</dt><dd>Tap the sun or press L to turn the studio lights by 60°.</dd>
+      <dt>Pause / resume</dt><dd>Space</dd>
+      <dt>Reset view</dt><dd>R</dd>
+    </dl>
+    <p class="tudorOnly">A 3D study of the blue 1976 Tudor Submariner and its self-winding ETA 2784. The hands start at 10:09. The model keeps running as the layers separate.</p>
+    <p class="seikoOnly">A 3D study of the Grand Seiko SBGA211. Its 9R65 combines a mechanical mainspring with a quartz reference and magnetic braking. Try ⅛× speed to follow the glide wheel.</p>
+    <p class="astronOnly">Seiko released the Quartz Astron 35SQ on 25 December 1969. It was the first commercially available quartz wristwatch. Its battery-powered 35A sends one pulse per second to a six-pole motor. Isolate the rotor to watch it step.</p>
+    <p>Based on photographs and calibre data. The internal layout, surface ageing and motion are illustrative. Repeated fittings are grouped. Dimensions and gear engagement are approximate.</p>
+    <div class="sources astronOnly">
+      <a href="https://www.seikowatches.com/in-en/products/astron/special/story_qa50th_1" target="_blank" rel="noopener">Seiko history ↗</a>
+      <a href="https://museum.seiko.co.jp/en/seiko_history/milestone/milestone_03/" target="_blank" rel="noopener">Seiko Museum ↗</a>
+      <a href="https://www.theseikoguy.com/quartz-astron-35sq" target="_blank" rel="noopener">Calibre photos ↗</a>
+    </div>
+    <div class="sources seikoOnly">
+      <a href="https://www.grand-seiko.com/us-en/collections/sbga211g" target="_blank" rel="noopener">SBGA211 ↗</a>
+      <a href="https://www.grand-seiko.com/us-en/collections/movement/springdrive/9R65" target="_blank" rel="noopener">Calibre 9R65 ↗</a>
+      <a href="https://www.grand-seiko.com/in-en/collections/movement/springdrive" target="_blank" rel="noopener">Spring Drive ↗</a>
+    </div>
+    <div class="sources tudorOnly">
+      <a href="https://www.sothebys.com/en/auctions/ecatalogue/2019/important-watches-hk0862/lot.2210.html" target="_blank" rel="noopener">1976 example ↗</a>
+      <a href="https://www.benwrightvintagewatches.co.uk/watch.php?watch=350" target="_blank" rel="noopener">Macro photos ↗</a>
+      <a href="https://ranfft.org/caliber/4168-ETA-2784" target="_blank" rel="noopener">ETA 2784 ↗</a>
+    </div>
+  </dialog>
+  <div id="error" hidden>3D rendering is unavailable. Open this file in a browser with WebGL 2 enabled.</div>
+</main>
+<script>/*SCRIPT*/</script>
+</body></html>
