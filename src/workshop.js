@@ -10,9 +10,9 @@ export function mesh(parent,geo,mat,x=0,y=0,z=0){
   const o=new T.Mesh(geo,mat);o.position.set(x,y,z);parent.add(o);return o
 }
 export function canvasMap(size,paint){
-  const canvas=document.createElement('canvas')
+  const canvas=typeof document==='undefined'?new OffscreenCanvas(size,size):document.createElement('canvas')
   canvas.width=canvas.height=size
-  const c=canvas.getContext('2d')
+  const c=canvas.getContext('2d',{willReadFrequently:true})
   c.translate(size/2,size/2);c.scale(size/1000,size/1000)
   c.textAlign='center';c.textBaseline='middle'
   paint(c)
@@ -31,7 +31,7 @@ export function studio(scene,renderer){
     [-.54,.82,.63,.52,.33,3.75], [.39,.8,-.52,.62,.18,3.25],
     [.95,.05,.22,.11,.73,3.8],[-.81,.1,-.6,.15,.86,3.55],
     [.48,.04,-1,.38,.72,1.66],[-.17,-.74,.65,.59,.117,2.4],
-    [-.9,-.15,.42,.26,.38,2.3],[.11,.265,1,.5,.317,1.31],
+    [-.9,-.15,.42,.26,.38,2.3],[.11,.265,1,.5,.29,1.08],
     [.62,-.52,-.65,.064,.45,3.4],[-.06,.51,-1,.05,.45,4.35],
     [-.79,.22,.71,.042,.55,2.38],[.73,-.36,.74,.46,.046,2.68]
   ].map(([x,y,z,a,b,p])=>{
@@ -52,6 +52,11 @@ export function studio(scene,renderer){
       const glow=.13/(1+(t*1.14)**4+(s*1.14)**4)
       l+=p*(.63+.32*s)*(.87/(1+(t*1.35)**12+(s*1.3)**12)+glow)
     }
+    // Two black flags next to the long strip lights. A rotating bevel
+    // crosses a dark reflection before it catches the white strip.
+    const side=n.z+.37*n.x-.085*n.y, front=n.x+.34*n.z+.17*n.y
+    l*=1-.88/(1+(side/.128)**8)
+    if(n.z>0)l*=1-.79/(1+(front/.115)**6)
     const i=4*(x+y*w)
     data[i]=l*(.996-.069*n.x);data[i+1]=l;data[i+2]=l*(1.021+.102*n.x);data[i+3]=1
   }
@@ -81,6 +86,7 @@ export function studio(scene,renderer){
   return aim
 }
 let seed=9411
+export function setFinishSeed(value){seed=value}
 export function rand(){seed=(seed*16807)%2147483647;return seed/2147483647}
 export function grain(c,amount=10){
   const s=c.canvas.width,img=c.getImageData(0,0,s,s)
@@ -105,21 +111,21 @@ export function wear(c,count,strength){
 }
 export function brushing(c,circular=true){
   c.fillStyle='#cac9c7';c.fillRect(-500,-500,1000,1000)
-  c.lineWidth=.55
-  for(let i=0;i<5500;i++){
-    c.strokeStyle=rand()<.6?'#ffffff4d':'#3e404432'
+  for(let i=0;i<7800;i++){
+    c.lineWidth=.32+rand()*.45
+    c.strokeStyle=rand()<.6?'#ffffff3c':'#3e404429'
     c.beginPath()
     if(circular){
       const start=rand()*TAU
       c.arc(0,0,rand()*710,start,start+rand()*2.2)
     }else{
       const y=rand()*1000-500,x=rand()*1500-1000
-      c.moveTo(x,y);c.lineTo(x+rand()*900,y+.14)
+      c.moveTo(x,y);c.lineTo(x+45+rand()**2*630,y+.14)
     }
     c.stroke()
   }
-  wear(c,180,.45)
-  grain(c,20)
+  wear(c,130,.32)
+  grain(c,16)
 }
 const brushed=canvasMap(1024,c=>brushing(c)), straight=canvasMap(1024,c=>brushing(c,false))
 // A linear relief map controls both the scattering and the normal at a
@@ -149,9 +155,9 @@ export function polished(color,metalness,roughness,depth=.17){
   return standard(color,metalness,roughness*1.71,{roughnessMap:hairlines,bumpMap:hairlines,bumpScale:depth})
 }
 export const steel=polished(0xe4e3df,.97,.16), silver=polished(0xfaf8f3,.91,.225),
-  lathed=standard(0xffffff,.87,.39,{map:brushed,roughnessMap:circularGrain,bumpMap:circularGrain,bumpScale:.44}),
-  satin=new T.MeshPhysicalMaterial({color:0xffffff,metalness:.89,roughness:.36,anisotropy:.51,
-    map:straight,roughnessMap:linearGrain,bumpMap:linearGrain,bumpScale:.48}),
+  lathed=standard(0xffffff,.9,.37,{map:brushed,roughnessMap:circularGrain,bumpMap:circularGrain,bumpScale:.32}),
+  satin=new T.MeshPhysicalMaterial({color:0xffffff,metalness:.92,roughness:.355,anisotropy:.56,
+    map:straight,roughnessMap:linearGrain,bumpMap:linearGrain,bumpScale:.33}),
   dark=standard(0x41444a,.87,.23), black=standard(0x171b20,.14,.56),
   gold=polished(0xeeb65b,.9,.226), pale=polished(0xffda8b,.9,.202),
   bronze=standard(0x974f21,.82,.32), ruby=standard(0xaa093c,.35,.13), blue=standard(0x143964,.86,.16)
@@ -160,7 +166,7 @@ lathed.onBeforeCompile=shader=>{
   shader.vertexShader='varying vec3 vLocal;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLocal=position;')
   shader.fragmentShader='varying vec3 vLocal;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
     float sweep=atan(vLocal.y,vLocal.x)+normal.x*1.6+normal.y;
-    float sheen=pow(abs(cos(sweep)),12.0)*.44+pow(abs(sin(sweep+.27)),6.0)*.24;
+    float sheen=pow(abs(cos(sweep)),12.0)*.28+pow(abs(sin(sweep+.27)),6.0)*.13;
     outgoingLight+=diffuseColor.rgb*sheen;
     #include <opaque_fragment>`)
 }
@@ -209,7 +215,22 @@ export function tube(g,r,h,z,m,x=0,y=0,n=96){
   return mesh(g,geo,m,x,y,z)
 }
 export function torus(g,r,rad,z,m,x=0,y=0){
-  return mesh(g,new T.TorusGeometry(r,rad,10,r>9?180:60),m,x,y,z)
+  const segments=r>9?180:r>3?88:r>1?48:32
+  return mesh(g,new T.TorusGeometry(r,rad,rad<.09?8:10,segments),m,x,y,z)
+}
+// A single strand around the core. The helix has constant arc speed,
+// so the tube can sample uniformly without a length lookup table.
+export function winding(parent,radius,length,turns,wire,material,phase=0){
+  const spiral=new T.Curve()
+  spiral.getPointAt=spiral.getPoint=(t,out=new T.Vector3())=>{
+    const a=phase+t*turns*TAU
+    return out.set(radius*Math.cos(a),radius*Math.sin(a),length*(t-.5))
+  }
+  spiral.getTangentAt=(t,out=new T.Vector3())=>{
+    const a=phase+t*turns*TAU
+    return out.set(-Math.sin(a),Math.cos(a),length/(radius*turns*TAU)).normalize()
+  }
+  return mesh(parent,new T.TubeGeometry(spiral,turns*32,wire,8,false),material)
 }
 export function ring(g,inner,outer,z,m,x=0,y=0){
   return mesh(g,new T.RingGeometry(inner,outer,outer>7?192:80),m,x,y,z)
@@ -222,6 +243,23 @@ export function turned(g,profile,m,x=0,y=0,z=0,n=192){
   let points=[...profile,profile[0]].map(([r,t])=>new T.Vector2(r,t))
   let area=profile.reduce((s,[x,y],i)=>s+x*points[i+1].y-y*points[i+1].x,0)
   if(area<0)points.reverse()
+  // LatheGeometry blends normals across the full width of each strip.
+  // At sharp changes of slope, confine that blend to the polished edge.
+  // Interpolation along the existing section preserves the dimensions.
+  if(profile.some(([r])=>r>7)){
+    const tangents=points.slice(1).map((p,i)=>p.clone().sub(points[i]).normalize())
+    const contour=[points[0]]
+    for(let i=0;i<tangents.length;i++){
+      const a=points[i],b=points[i+1],length=a.distanceTo(b)
+      if(length>.32){
+        const t=.032/length
+        if(i>0&&tangents[i].dot(tangents[i-1])<.925)contour.push(a.clone().lerp(b,t))
+        if(i+1<tangents.length&&tangents[i].dot(tangents[i+1])<.925)contour.push(b.clone().lerp(a,t))
+      }
+      contour.push(b)
+    }
+    points=contour
+  }
   const geo=new T.LatheGeometry(points,n).rotateX(PI/2)
   return mesh(g,geo,m,x,y,z)
 }
@@ -351,18 +389,22 @@ export function batch(g){
   g.traverse(o=>{
     if(!o.isMesh)return
     if(!byMaterial.has(o.material))byMaterial.set(o.material,[])
-    const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()
+    const geo=o.geometry.clone()
     const transform=inv.clone().multiply(o.matrixWorld)
     geo.applyMatrix4(transform)
+    // Keep the shared vertices of the lathed, swept and curved surfaces.
+    // Extrusions without an index need a sequential one for the merge.
+    if(!geo.index){
+      const size=geo.attributes.position.count
+      const indices=size>65535?new Uint32Array(size):new Uint16Array(size)
+      for(let i=0;i<size;i++)indices[i]=i
+      geo.setIndex(new T.BufferAttribute(indices,1))
+    }
     if(transform.determinant()<0){
-      for(const attr of Object.values(geo.attributes)){
-        for(let i=0;i<attr.count;i+=3){
-          for(let k=0;k<attr.itemSize;k++){
-            const tmp=attr.getComponent(i,k)
-            attr.setComponent(i,k,attr.getComponent(i+1,k))
-            attr.setComponent(i+1,k,tmp)
-          }
-        }
+      const indices=geo.index.array
+      for(let i=0;i<indices.length;i+=3){
+        const tmp=indices[i]
+        indices[i]=indices[i+1];indices[i+1]=tmp
       }
     }
     byMaterial.get(o.material).push(geo)

@@ -7,21 +7,21 @@ import {attachLens} from './magnifier.js'
 import {calibres} from './calibres.js'
 
 const clamp=T.MathUtils.clamp
-export function createScene(canvas){
+export function createScene(canvas,size){
   const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'})
   renderer.toneMapping=T.ACESFilmicToneMapping
   renderer.toneMappingExposure=1.02
   const scene=new T.Scene(),camera=new T.PerspectiveCamera()
   const aim=studio(scene,renderer)
-  let lightAngle=0,lightTarget=0
+  let lightAngle=0
   const bank=group(scene),raycaster=new T.Raycaster()
   const watches={}
   let root=group(bank),parts={},gs=false,quartz=false,levels
-  const {prepare,shade}=contact(renderer,scene,camera)
+  const {prepare,shade}=contact(renderer,scene,camera,size.width)
   let coil,springBase,springFlex,springAngle
   // Build each movement on first use and keep it available for comparisons.
-  function buildWatch(id){
-    const watch=assemble(bank,id)
+  async function buildWatch(id,progress){
+    const watch=await assemble(bank,id,progress)
     if(watch.parts.cyclops)attachLens(watch.parts.cyclops)
     if(watch.parts.hair){
       coil=watch.parts.hair.children[0]
@@ -35,76 +35,26 @@ export function createScene(canvas){
     prepare(watch.root)
     return watch
   }
-  function switchWatch(id){
-    const next=watches[id]??=buildWatch(id)
+  let currentWatch,previousFrame,state
+  const desired=new T.Quaternion(),origin=[0,0,0]
+  let width,height,ratio,scale=0,zoom=1,slide=0,spread=.76,lensPower=0
+  async function switchWatch(id,progress){
+    const next=watches[id]??=await buildWatch(id,progress)
     next.root.quaternion.copy(root.quaternion)
     root.visible=false
     root=next.root;parts=next.parts
     gs=id==='seiko';quartz=id==='astron';levels=calibres[id].levels
     root.visible=true
+    currentWatch=id
     previousFrame=null
   }
-  const state={dark:false,movement:false,explode:.76,run:true,speed:1,zoom:1,panX:0,panY:0,selected:null,solo:false,hover:null,drawer:false}
-  let profile=false,lensPower=0,activePreset
-  let width,height,scale=0,angle,tilt,twist,zoom=1,slide=0,spread=state.explode
-  const desired=new T.Quaternion(),temp=new T.Quaternion(),axis=new T.Vector3()
-  function home(view='default'){
-    activePreset=view;profile=view==='profile'||view==='opposite'
-    state.panX=state.panY=0;state.zoom=1
-    const portrait=height>width*1.12
-    angle=portrait?(width<690?1.12:.77):.226
-    tilt=-.865;twist=portrait?-1.07:-.51
-    if(view==='movement'){
-      angle=.13;tilt=-.245;twist=-.18
-      if(state.explode>0){
-        angle+=state.explode*(portrait?1.12:.17)
-        tilt-=state.explode*.87;twist-=state.explode*(portrait?1.07:.38)
-      }
-    }
-    if(view==='front'){angle=twist=tilt=0}
-    if(view==='back'){angle=twist=0;tilt=-Math.PI}
-    if(view==='profile'){angle=-Math.PI/2;tilt=-Math.PI/2;twist=0}
-    // A low view of the opposite flank reveals the return under the lugs.
-    if(view==='opposite'){angle=Math.PI/2;tilt=Math.PI/2+.115;twist=0}
-    if(view==='detail'){angle=0;tilt=-.39;twist=0}
-    desired.setFromAxisAngle(axis.set(0,0,1),angle)
-    desired.multiply(temp.setFromAxisAngle(axis.set(0,1,0),tilt))
-    desired.multiply(temp.setFromAxisAngle(axis.set(0,0,1),twist))
-  }
-  const resize=()=>{
-    width=canvas.clientWidth;height=canvas.clientHeight
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2))
-    renderer.setSize(width,height,false)
+  function resize(size){
+    if(size.width===width&&size.height===height&&size.ratio===ratio)return
+    ;({width,height,ratio}=size)
+    renderer.setDrawingBufferSize(width,height,ratio)
     camera.aspect=width/height
+    previousFrame=null
   }
-  resize();home();root.quaternion.copy(desired)
-  window.addEventListener('resize',()=>{const was=height>width*1.12;resize();if(was!==(height>width*1.12)&&['default','movement'].includes(activePreset))home(activePreset)})
-  function rotate(dx,dy){
-    activePreset=null;profile=false
-    desired.premultiply(temp.setFromAxisAngle(axis.set(0,1,0),dx*.008))
-    desired.premultiply(temp.setFromAxisAngle(axis.set(1,0,0),dy*.008))
-  }
-  function spreadMovement(){
-    if(activePreset==='movement')home('movement')
-  }
-  function saveCamera(){
-    const {zoom,panX,panY}=state
-    return {orientation:desired.clone(),preset:activePreset,profile,zoom,panX,panY}
-  }
-  function restoreCamera(saved){
-    const {orientation,preset,profile:side,...placement}=saved
-    activePreset=preset;profile=side
-    desired.copy(orientation)
-    Object.assign(state,placement)
-  }
-  function magnify(ratio,x=width/2,y=height/2){
-    const next=clamp(state.zoom*ratio,.35,7)
-    const a=next/state.zoom
-    state.panX=(state.panX-x+width/2)*(a-1)+state.panX
-    state.panY=(state.panY-y+height/2)*(a-1)+state.panY
-    state.zoom=next
-  }
-  let time=0,previousFrame,previousInfo
   function movementAt(t){
     // A short impulse moves the Astron motor by one sixth of a turn.
     // The remaining part of each second is a stationary dwell.
@@ -164,12 +114,21 @@ export function createScene(canvas){
     }
     return tints.get(m)
   }
-  function frame(dt,dragging){
+  function frame(request){
+    const {dt,time,dragging,orientation}=request
+    state=request.state
+    const {preset,lightTarget}=state
+    const profile=preset==='profile'||preset==='opposite'
+    resize(request.size)
+    desired.fromArray(orientation)
+    if(!scale){
+      root.quaternion.copy(desired)
+      spread=state.explode
+    }
     const ease=1-Math.exp(-dt*12)
     lightAngle+=(lightTarget-lightAngle)*ease
     const light=aim(lightAngle,state.dark)
     root.quaternion.slerp(desired,dragging?.85:ease)
-    if(state.run)time+=dt*state.speed
     movementAt(time)
     spread+=(state.explode-spread)*ease
     slide+=((state.drawer?1:0)-slide)*ease
@@ -193,7 +152,8 @@ export function createScene(canvas){
     // Ease toward a long lens for a true side elevation, keeping scale
     // continuous when the user starts orbiting again.
     const focal=state.movement?116+48*f:165+119*f
-    const workingDistance=profile?(activePreset==='opposite'?300:1050):focal
+    const workingDistance=profile?(preset==='opposite'?300:1050):
+      preset==='front'||preset==='back'?530:focal
     lensPower=lensPower?T.MathUtils.lerp(lensPower,1/workingDistance,ease):1/workingDistance
     const distance=solo?Math.max(7,solo.userData.size*2.9):1/lensPower
     const halfLength=solo?0:state.movement?16*f:(quartz?66:62)*f
@@ -216,7 +176,7 @@ export function createScene(canvas){
     const y=(height-h)/2-state.panY+(width<690?-.023:.001)*h-n.y*shift
     const motionTime=quartz&&time%1>.052?Math.floor(time)+.052:time
     const renderKey=[width,height,px,x,y,distance,spread,...root.quaternion,motionTime,lightAngle].map(n=>n.toFixed(5)).join('/')+'-'+state.selected+'-'+state.hover+'-'+state.solo+'-'+state.movement+'-'+state.dark
-    if(renderKey===previousFrame)return previousInfo
+    if(renderKey===previousFrame&&!request.force)return null
     previousFrame=renderKey
     positionCamera(camera,width,height,distance*px,x,y)
     for(const g of root.children){
@@ -232,13 +192,13 @@ export function createScene(canvas){
     const radius=solo?Math.max(1.7,solo.userData.size*.55):state.movement?17+16*f:26+(quartz?65:57)*f
     shade(px,root.position,radius,light,state.dark)
     renderer.render(scene,camera)
-    previousInfo={spread,slide,px,lightX:light.x,lightY:light.y}
-    return previousInfo
+    return {spread,px,lightX:light.x,lightY:light.y,
+      anchors:request.anchors.map(([id,point])=>screen(id,point)),
+      shadows:request.shadows.map(id=>screen(id,origin))}
   }
   function screen(id,xyz){
     const g=parts[id]
-    if(xyz)target.fromArray(xyz)
-    else target.copy(g.userData.centre)
+    target.fromArray(xyz)
     target.applyMatrix4(g.matrixWorld)
     const magnification=camera.position.z/(camera.position.z-target.z)
     target.project(camera)
@@ -250,6 +210,5 @@ export function createScene(canvas){
     const hit=hits.find(h=>!['crystal','window'].includes(h.object.parent.name)||h.point.distanceTo(h.object.parent.getWorldPosition(v))>(h.object.parent.name==='window'?12.4:gs?14.9:13)*zoom*scale)
     return (hit||hits[0])?.object.parent.name
   }
-  function rotateLight(){lightTarget+=TAU/6}
-  return {state,switchWatch,rotateLight,rotate,home,magnify,frame,screen,pick,spreadMovement,saveCamera,restoreCamera,inTrain:id=>id in levels}
+  return {frame,pick,switchWatch,get currentWatch(){return currentWatch}}
 }

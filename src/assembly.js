@@ -1,16 +1,16 @@
 import * as T from 'three'
-import {batch,group} from './workshop.js'
+import {batch,group,setFinishSeed} from './workshop.js'
 import {exterior} from './exterior.js'
 import {fitShafts} from './clearance.js'
 import {seikoExterior} from './seiko.js'
 import {springDrive} from './springdrive.js'
-import {astron} from './astron.js'
+import {astronExterior,astronMovement} from './astron.js'
 import {movement} from './movement.js'
 
 const builders={
-  tudor(part){exterior(part);movement(part)},
-  seiko(part){seikoExterior(part);springDrive(part)},
-  astron
+  tudor:[exterior,movement,9411],
+  seiko:[seikoExterior,springDrive,9211],
+  astron:[astronExterior,astronMovement,3500]
 }
 
 // Keep the assembled stack heights within mounted groups. A single offset
@@ -28,19 +28,27 @@ const mounted={pearl:'bezel',insert:'bezel',cyclops:'crystal',crystalSeal:'bezel
   plots:'dial',frame:'dial',gauge:'dial',reserve:'dial',stem:'case',crown:'case',
   screws:'plate',jewels:'plate',hair:'balance',bearing:'rotor',insulator:'battery'}
 
-export function assemble(bank,id){
+export async function assemble(bank,id,progress=()=>{}){
   const watch={root:group(bank),parts:{}}
   function part(id,z,open,x=0,y=0){
     const g=group(watch.root,x,y,z)
     g.name=id;g.userData={x,y,z,open}
     watch.parts[id]=g;return g
   }
-  builders[id](part)
+  const [outside,inside,seed]=builders[id]
+  // Finishes stay identical regardless of the order the watches are opened.
+  setFinishSeed(seed)
+  await progress('exterior')
+  outside(part)
+  await progress('movement')
+  inside(part)
+  await progress('fit',watch.root.children.length)
   for(const g of watch.root.children){
     const p=g.userData
     p.travel=stations[id][mounted[g.name]||g.name]??(p.open-p.z)
     batch(g)
   }
+  await progress('shafts')
   fitShafts(watch.parts,id)
   for(const g of watch.root.children){
     const bounds=new T.Box3().setFromObject(g)

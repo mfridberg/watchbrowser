@@ -20,15 +20,73 @@ const {assemble,place}=await import('../src/assembly.js')
 const close=(a,b,msg)=>assert.ok(Math.abs(a-b)<1e-5,msg+' ('+a+' vs '+b+')')
 const bounds=g=>new Box3().setFromObject(g,true)
 
-for(const id of ['tudor','seiko','astron'])test(id+' alignment',()=>{
-  const {root,parts:p}=assemble(new Group(),id)
+for(const id of ['tudor','seiko','astron'])test(id+' alignment',async()=>{
+  const {root,parts:p}=await assemble(new Group(),id)
   const {ids}=catalog(id)
   assert.deepEqual(Object.keys(p).sort(),[...ids].sort())
   root.updateMatrixWorld()
+  // Width is measured across the bezel on the Tudor, across the case on
+  // the Astron, and at the unbroken 9 o'clock flank on the Grand Seiko.
+  const body=bounds(p.case),head=bounds(root)
+  const width=id==='tudor'?bounds(p.bezel).max.x*2:id==='seiko'?-2*body.min.x:body.max.x-body.min.x
+  const [diameter,length,height,gap]={
+    tudor:[40,47,14,20],seiko:[41,49,12.5,20],astron:[36,38,11,18]
+  }[id]
+  const near=(got,want,label)=>assert.ok(Math.abs(got-want)<.05,label+' '+got+' vs '+want)
+  near(width,diameter,id+' diameter')
+  near(body.max.y-body.min.y,length,id+' lug to lug')
+  near(head.max.z-head.min.z,height,id+' assembled height')
+  for(const end of [-1,1]){
+    const [y,z]=id==='astron'?[17,0]:[20,-1.7]
+    const opening=[-1,1].map(sign=>new Raycaster(new Vector3(0,end*y,z),new Vector3(sign,0,0))
+      .intersectObject(p.case)[0].distance)
+    near(opening[0]+opening[1],gap,id+' strap opening')
+    if(id==='astron'){
+      for(const side of [-1,1]){
+        const ray=new Raycaster(new Vector3(0,end*17.53,-1.23),new Vector3(side,0,0))
+        near(ray.intersectObject(p.case)[0].distance,10.12,'Astron blind spring-bar socket')
+      }
+    }else if(id==='seiko'){
+      for(const offset of [0,.3,-.3]){
+        const ray=new Raycaster(new Vector3(-25,end*21.88,-2.89+offset),new Vector3(1,0,0))
+        assert.equal(ray.intersectObject(p.case).length,0,'Grand Seiko spring-bar bore obstructed')
+      }
+    }
+  }
+  if(id==='seiko'){
+    const {x,y}=p.gauge.position
+    // Both radial edges and the centre of the recess must be backed by
+    // the scale, with no gaps exposing the train below the dial.
+    for(const angle of [1.57,2.4,3.23])for(const r of [.8,2,4.6]){
+      const ray=new Raycaster(new Vector3(x+r*Math.cos(angle),y+r*Math.sin(angle),4),new Vector3(0,0,-1))
+      assert.equal(ray.intersectObject(p.dial).length,0,'blocked power-reserve aperture')
+      assert.ok(ray.intersectObject(p.gauge).length,'gap in power-reserve scale')
+    }
+  }
+  if(id==='astron')assert.ok(bounds(p.crown).max.x<=body.max.x,'crown must sit inside the case profile')
   const stack=['dial','hour','minute','seconds']
   for(let i=1;i<stack.length;i++){
     const lower=bounds(p[stack[i-1]]),upper=bounds(p[stack[i]])
-    assert.ok(lower.max.z<=upper.min.z+.01,stack[i]+' hand clearance')
+    assert.ok(lower.max.z<upper.min.z,stack[i]+' hand clearance')
+  }
+  if(p.reserve){
+    for(const id of ['reserve','frame'])assert.ok(bounds(p[id]).max.z<bounds(p.hour).min.z,id+' under hour hand')
+  }
+  // Sample the radial envelope including the raised central rivet. A
+  // sloping crystal can clear the pin and still foul the tip of the hand.
+  const envelope=new Map(),vertex=new Vector3()
+  for(const mesh of p.seconds.children){
+    const position=mesh.geometry.attributes.position
+    for(let i=0;i<position.count;i++){
+      vertex.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld)
+      const r=Math.ceil(4*Math.hypot(vertex.x,vertex.y))/4
+      envelope.set(r,Math.max(envelope.get(r)??0,vertex.z))
+    }
+  }
+  for(const [r,z] of envelope){
+    const ray=new Raycaster(new Vector3(r,0,0),new Vector3(0,0,1))
+    const inner=ray.intersectObject(p.crystal)[0]
+    assert.ok(inner&&inner.distance-z>.03,id+' seconds hand meets crystal at radius '+r)
   }
   for(const [shaft,hand] of [['fourth','seconds'],['pinion','minute'],['hours','hour']]){
     const gap=bounds(p[hand]).min.z-bounds(p[shaft]).max.z
@@ -71,8 +129,8 @@ for(const id of ['tudor','seiko','astron'])test(id+' alignment',()=>{
   }
 })
 
-test('Tudor lug bores and exterior seating',()=>{
-  const {root,parts:p}=assemble(new Group(),'tudor')
+test('Tudor lug bores and exterior seating',async()=>{
+  const {root,parts:p}=await assemble(new Group(),'tudor')
   root.updateMatrixWorld()
   for(const o of p.case.children)o.material.side=DoubleSide
   for(const sy of [-1,1]){
@@ -93,7 +151,7 @@ test('Tudor lug bores and exterior seating',()=>{
   const [upper,lower]=section(-18.85,.1)
   assert.ok(upper-lower>4&&upper-lower<4.4,'mid-case thickness')
   for(const sign of [-1,1]){
-    const [shoulder]=section(-13.1,sign*21.2)
+    const [shoulder]=section(-12,sign*21.2)
     const [tip,base]=section(-12,sign*23.32)
     assert.ok(shoulder>.2&&tip<-.9&&tip-base>1,'rounded lug shoulder and tip')
   }

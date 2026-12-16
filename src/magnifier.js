@@ -23,12 +23,15 @@ export function attachLens(part){
     `+shader.fragmentShader.replace('#include <colorspace_fragment>',`
       #include <colorspace_fragment>
       if(loupePower>0.0){
-        vec2 samplePoint=mix(gl_FragCoord.xy,loupeCentre,.44);
+        // The convex centre magnifies the numerals more than the rim,
+        // leaving the recessed edges of the calendar aperture in view.
+        float magnification=.39-.18*(1.-clamp(normal.z,0.,1.));
+        vec2 samplePoint=mix(gl_FragCoord.xy,loupeCentre,magnification);
         vec2 uv=(samplePoint-loupeOrigin)/loupeSize;
         vec4 under=texture2D(loupeImage,uv);
-        float edge=smoothstep(.22,.74,normal.z);
+        float edge=smoothstep(.24,.62,normal.z);
         float blend=under.a*edge*loupePower;
-        gl_FragColor.rgb=mix(gl_FragColor.rgb,under.rgb,.91*blend);
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,under.rgb,.97*blend);
         gl_FragColor.a=mix(gl_FragColor.a,1.,blend);
       }
     `)

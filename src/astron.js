@@ -1,5 +1,7 @@
 import * as T from 'three'
-import {PI,polished,TAU,polar,group,mesh,canvasMap,standard,grain,wear,rand,brushing,perlage,steel,silver,lathed,satin,dark,black,gold,pale,bronze,tube,torus,ring,box,turned,rim,path,hole,cut,teeth,wheel,screw,jewel} from './workshop.js'
+import {PI,polished,TAU,polar,group,mesh,canvasMap,standard,grain,wear,rand,brushing,perlage,steel,silver,lathed,satin,dark,black,gold,pale,bronze,tube,torus,ring,box,winding,turned,rim,path,hole,cut,teeth,wheel,screw,jewel} from './workshop.js'
+import {dimensions} from './dimensions.js'
+import {drill,lineBore} from './clearance.js'
 import {glass} from './exterior.js'
 
 // Save the unmodified finish before the renderer adds contact shading.
@@ -13,17 +15,17 @@ const cell=[6.23,-6.51]
 function hammered(c){
   c.fillStyle='#c9c4b8';c.fillRect(-500,-500,1000,1000)
   c.lineCap='round'
-  for(let i=0;i<33000;i++){
+  for(let i=0;i<44000;i++){
     const x=rand()*1000-500,y=rand()*1000-500
-    const l=2+rand()**2*14,d=(rand()-.5)*8
-    c.lineWidth=.35+rand()*2.9
+    const l=1+rand()**2*10,d=(rand()-.5)*7
+    c.lineWidth=.28+rand()*2.1
     for(const s of [-1,1]){
-      c.strokeStyle=s<0?'#423e363b':'#ffffff8b'
+      c.strokeStyle=s<0?'#423e3630':'#ffffff79'
       c.beginPath();c.moveTo(x+s,y)
       c.quadraticCurveTo(x+d*.5+s*2,y-l*.5,x+d+s,y-l);c.stroke()
     }
   }
-  wear(c,250,.33);grain(c,25)
+  wear(c,180,.27);grain(c,19)
 }
 function logo(c,x,y,size,color){
   c.save();c.translate(x,y);c.scale(1.34,1)
@@ -36,8 +38,8 @@ function dialPrint(c){
   grad.addColorStop(.83,'#eed5a3');grad.addColorStop(1,'#d4b377')
   c.fillStyle=grad;c.fillRect(-500,-500,1000,1000)
   for(let i=0;i<1140;i++){
-    c.strokeStyle=i%2?'#ffffff51':'#7a501524'
-    c.lineWidth=rand()*1.7
+    c.strokeStyle=i%2?'#ffffff46':'#7a50151d'
+    c.lineWidth=rand()*1.35
     const x=rand()*1000-500
     c.beginPath();c.moveTo(x,-500);c.lineTo(x+.16,500);c.stroke()
   }
@@ -46,9 +48,9 @@ function dialPrint(c){
     c.save();c.rotate(i*TAU/60);c.fillStyle='#493021'
     c.fillRect(-4.2,-453,8.4,10.6);c.restore()
   }
-  logo(c,0,-203,53,'#75441c')
-  logo(c,-2,-206,53,'#bf9354')
-  c.fillStyle='#372920';c.font='italic 43px "Snell Roundhand", "Apple Chancery", Georgia, serif'
+  logo(c,0,-203,49,'#583519')
+  logo(c,-2,-206,49,'#ae8545')
+  c.fillStyle='#372920';c.font='italic 40px "Snell Roundhand", "Apple Chancery", Georgia, serif'
   c.strokeStyle='#4b3225';c.lineWidth=1.1;c.strokeText('Quartz-Astron',0,-143,352)
   c.fillText('Quartz-Astron',0,-143,352)
   c.save();c.translate(0,200);c.rotate(-.64)
@@ -60,23 +62,24 @@ function dialPrint(c){
 }
 function casing(part){
   const grainMap=canvasMap(1024,hammered)
-  const texture=standard(0xffd686,.82,.515,{map:grainMap,roughnessMap:grainMap,bumpMap:grainMap,bumpScale:.24})
+  const texture=standard(0xffd895,.87,.49,{map:grainMap,roughnessMap:grainMap,bumpMap:grainMap,bumpScale:.176})
   const g=part('case',0,4)
   // Trace the cushion outline around the two short, recessed strap seats.
+  const gap=dimensions.astron.lugs/2,seat=gap+.19
   const contour=new T.Shape()
-  contour.moveTo(8.82,15.99)
-  contour.lineTo(8.82,18.79)
+  contour.moveTo(seat,15.99)
+  contour.lineTo(seat,18.79)
   contour.bezierCurveTo(10.03,18.67,12.37,17.72,12.96,16.79)
   contour.bezierCurveTo(15.89,12.76,17.74,5.97,17.82,2.24)
-  contour.lineTo(16.37,1.66);contour.lineTo(16.37,-1.66);contour.lineTo(17.82,-2.24)
+  contour.lineTo(16.37,1.82);contour.lineTo(16.37,-1.82);contour.lineTo(17.82,-2.24)
   contour.bezierCurveTo(17.74,-5.97,15.89,-12.76,12.96,-16.79)
-  contour.bezierCurveTo(12.37,-17.72,10.03,-18.67,8.82,-18.79)
-  contour.lineTo(8.82,-15.99);contour.quadraticCurveTo(0,-16.62,-8.82,-15.99)
-  contour.lineTo(-8.82,-18.79);contour.bezierCurveTo(-10.03,-18.67,-12.37,-17.72,-12.96,-16.79)
+  contour.bezierCurveTo(12.37,-17.72,10.03,-18.67,seat,-18.79)
+  contour.lineTo(seat,-15.99);contour.quadraticCurveTo(0,-16.62,-seat,-15.99)
+  contour.lineTo(-seat,-18.79);contour.bezierCurveTo(-10.03,-18.67,-12.37,-17.72,-12.96,-16.79)
   contour.bezierCurveTo(-15.9,-12.76,-17.82,-6.02,-17.82,0)
   contour.bezierCurveTo(-17.82,6.02,-15.9,12.76,-12.96,16.79)
-  contour.bezierCurveTo(-12.37,17.72,-10.03,18.67,-8.82,18.79)
-  contour.lineTo(-8.82,15.99);contour.quadraticCurveTo(0,16.62,8.82,15.99)
+  contour.bezierCurveTo(-12.37,17.72,-10.03,18.67,-seat,18.79)
+  contour.lineTo(-seat,15.99);contour.quadraticCurveTo(0,16.62,seat,15.99)
   hole(contour,0,0,15.53)
   const band=cut(g,contour,4.87,.05,polish,.19)
   const top=cut(g,contour,.49,2.48,texture,.099)
@@ -92,7 +95,9 @@ function casing(part){
       const t=Math.max(0,(Math.abs(y)-15.56)/3.48)
       pos.setZ(i,pos.getZ(i)-t*(1.54+z*.24))
       const f=1-.0017*(2.5-z)**2
-      pos.setX(i,x*f)
+      // Taper the outer sides but keep both walls of the strap slot parallel.
+      const taper=T.MathUtils.smoothstep(Math.abs(x),seat,13)
+      pos.setX(i,x*(1+(f-1)*taper))
       // Carry the undeformed face normals through the taper. Recomputing
       // normals per triangle would introduce facets across the curved lugs.
       n.fromBufferAttribute(normal,i)
@@ -121,19 +126,24 @@ function casing(part){
   rim(g,14.4,15.61,.48,2.27,polish,.07)
   rim(g,13.55,14.45,.322,2.31,gold,.045)
   torus(g,15.45,.077,-2.27,edge)
-  for(const sx of [-1,1])for(const sy of [-1,1]){
-    const bore=group(g,sx*8.616,sy*17.53,-1.23);bore.rotation.y=PI/2
-    tube(bore,.51,.07,0,shade);tube(bore,.369,.084,0,black)
+  const end=gap+1.12
+  for(const y of [-17.53,17.53]){
+    drill([band],.46,true,-1.23-band.position.z,y,20,end)
+    for(const sx of [-1,1]){
+      lineBore(g,.46,sx>0?gap:-end,sx>0?end:-gap,true,-1.23,y)
+      const socket=group(g,sx*end,y,-1.23);socket.rotation.y=PI/2
+      tube(socket,.46,.017,0,shade,0,0,20)
+    }
   }
   const neck=group(g,16.31,0,-.28);neck.rotation.y=PI/2
   rim(neck,.55,1.32,.82,0,polish)
-  const crown=group(part('crown',-.28,3.72),17.66,0);crown.rotation.y=PI/2
-  rim(crown,.407,1.78,1.64,0,polish)
-  teeth(crown,1.82,32,.24,.186,1.41,.03,gold)
-  torus(crown,1.64,.148,.749,polish);tube(crown,1.53,.152,.8,gold)
+  const crown=group(part('crown',-.28,3.72),17.31,0);crown.rotation.y=PI/2
+  rim(crown,.407,1.41,1.11,0,polish)
+  teeth(crown,1.438,32,.19,.151,.981,.023,gold)
+  torus(crown,1.29,.116,.506,polish);tube(crown,1.22,.114,.554,gold)
   const crownFinish=standard(0xffdb94,.72,.28,{map:canvasMap(256,c=>brushing(c))})
   crownFinish.onBeforeCompile=latheFinish
-  ring(crown,0,1.528,.894,crownFinish)
+  ring(crown,0,1.218,.616,crownFinish)
   const stem=group(part('stem',-.28,3.72));stem.rotation.y=PI/2
   tube(stem,.37,11.02,11.63,steel);tube(stem,.53,2.48,13.82,silver)
   for(let i=0;i<11;i++)torus(stem,.416,.062,15.2+i*.139,silver)
@@ -192,21 +202,25 @@ function backCover(part){
     torus(lid,.41,.057,-.544,edge,k*2.88,-k*2.66)
   }
 }
-function exterior(part){
+export function astronExterior(part){
   const bezel=part('bezel',3.46,62.46)
   turned(bezel,[[13.77,-.72],[15.65,-.72],[15.91,-.44],[15.91,.039],[15.54,.56],[14.61,.90],[14.13,.90],[13.93,.772],[13.93,.32],[13.77,.27]],polish)
   torus(bezel,15.57,.087,.52,edge)
   torus(bezel,14.16,.077,.889,pale)
   rim(bezel,13.795,14.063,.59,-.193,gold,.045)
   const crystal=part('crystal',4.26,55.23)
-  const dome=[[.001,-.42],[13.39,-.66],[13.42,-.97],[13.753,-.97],[13.753,.36],[13.67,.67]]
-  for(let i=40;i>=0;i--)dome.push([Math.max(.001,13.41*i/40),1.24-.409*(i/40)**2])
+  // A shallow inner crown clears the central pin and the whole swept
+  // path of the seconds hand without raising the outside of the crystal.
+  const dome=[]
+  for(let i=0;i<=16;i++)dome.push([Math.max(.001,13.39*i/16),-.29-.232*(i/16)**2])
+  dome.push([13.42,-.97],[13.753,-.97],[13.753,.36],[13.67,.67])
+  for(let i=40;i>=0;i--)dome.push([Math.max(.001,13.41*i/40),1.322-.491*(i/40)**2])
   turned(crystal,dome,glass(.062));torus(crystal,13.67,.11,.58,glass(.53))
   const flange=part('flange',2.92,16.09)
   rim(flange,13.13,13.74,.81,0,gold,.09)
   torus(flange,13.33,.067,.381,polish)
   const seconds=part('seconds',3.61,35.04)
-  cut(seconds,[[-.156,-3.74],[.156,-3.74],[.066,0],[.037,12.32],[-.037,12.32],[-.066,0]],.097,0,shade,.01)
+  cut(seconds,[[-.107,-3.08],[.107,-3.08],[.057,0],[.032,12.32],[-.032,12.32],[-.057,0]],.097,0,shade,.01)
   tube(seconds,.49,.224,.069,polish);tube(seconds,.224,.27,.078,ink)
   for(const [id,z,open,length,width] of [['minute',3.25,34.02,11.91,.36],['hour',2.94,33.48,8.29,.49]]){
     const hand=part(id,z,open)
@@ -218,7 +232,7 @@ function exterior(part){
   const dial=part('dial',2.33,32.66)
   rim(dial,.665,13.52,.343,0,gold)
   const map=canvasMap(1536,dialPrint)
-  ring(dial,.67,13.47,.208,standard(0xfff8eb,.21,.459,{map,bumpMap:map,bumpScale:.026,emissive:0xffe8c1,emissiveMap:map,emissiveIntensity:.23}))
+  ring(dial,.67,13.47,.208,standard(0xfff9ef,.28,.46,{map,bumpMap:map,bumpScale:.024,emissive:0xffe8c1,emissiveMap:map,emissiveIntensity:.17}))
   const plots=part('plots',2.625,32.96)
   for(let i=0;i<12;i++){
     const s=group(plots);s.rotation.z=-i*PI/6
@@ -294,16 +308,16 @@ function electronics(part){
   const coil=part('coil',-.63,-29.81,-1.12,7.15)
   const core=group(coil);core.rotation.y=PI/2;core.scale.set(.79,.79,1)
   tube(core,1.28,13.3,0,dark)
-  tube(core,1.56,11.38,0,bronze)
-  const copper=standard(0xb95c2b,.87,.241)
-  for(let i=0;i<81;i++)torus(core,1.529,.078,(i-40)*.137,copper)
+  tube(core,1.466,11.38,0,bronze)
+  const copper=standard(0xc76639,.83,.218)
+  winding(core,1.533,10.96,81,.066,copper,2.56)
   for(const k of [-1,1]){
     tube(core,1.76,.36,k*5.79,black)
     tube(core,1.41,.22,k*6.06,gold)
     torus(core,.872,.104,k*6.69,silver)
   }
   const windingLead=new T.CatmullRomCurve3([
-    new T.Vector3(-5.41,.75,1.15),new T.Vector3(-6.19,1.02,1.18),
+    new T.Vector3(-5.48,.665,1.012),new T.Vector3(-6.19,1.02,1.18),
     new T.Vector3(-6.52,2.1,1.13),new T.Vector3(-5.7,2.54,1.18)
   ])
   mesh(coil,new T.TubeGeometry(windingLead,18,.052,6,false),copper)
@@ -410,8 +424,7 @@ function train(part){
     mesh(side,new T.PlaneGeometry(4.675,2.42),standard(0xffffff,.36,.395,{map:print,alphaTest:.32}),z*8.766,2.56,.295)
   }
 }
-export function astron(part){
-  exterior(part)
+export function astronMovement(part){
   train(part)
   electronics(part)
 }

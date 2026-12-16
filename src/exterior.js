@@ -1,10 +1,19 @@
+import {dimensions} from './dimensions.js'
 import {middleCase} from './case.js'
 import * as T from 'three'
 import {PI,TAU,polar,group,mesh,canvasMap,standard,grain,wear,rand,brushing,steel,silver,lathed,satin,dark,black,gold,tube,torus,ring,box,turned,rim,path,hole,cut,teeth} from './workshop.js'
 
 const navy=standard(0x172b43,.28,.59)
 function tritium(c){
-  c.fillStyle='#edc98e';c.fillRect(-500,-500,1000,1000)
+  c.fillStyle='#ebcc96';c.fillRect(-500,-500,1000,1000)
+  // Blotches from ageing binder and much finer grains of phosphor.
+  for(let i=0;i<95;i++){
+    const x=rand()*1000-500,y=rand()*1000-500,r=20+rand()*152
+    const stain=c.createRadialGradient(x,y,0,x,y,r)
+    stain.addColorStop(0,rand()>.5?'#8f42132b':'#fffad046')
+    stain.addColorStop(1,'#da9a3c00')
+    c.fillStyle=stain;c.fillRect(x-r,y-r,2*r,2*r)
+  }
   for(let i=0;i<3100;i++){
     c.fillStyle=rand()>.42?'#72360a28':'#ffffe438'
     c.beginPath();c.arc(rand()*1000-500,rand()*1000-500,.5+rand()**4*13,0,TAU);c.fill()
@@ -13,12 +22,13 @@ function tritium(c){
   shade.addColorStop(0,'#fff6c221');shade.addColorStop(1,'#9b480c6b')
   c.fillStyle=shade;c.fillRect(-500,-500,1000,1000);grain(c,50)
 }
-const paint=standard(0xfff4da,.05,.69,{map:canvasMap(256,tritium)})
+const phosphor=canvasMap(384,tritium)
+const paint=standard(0xfff8e8,.02,.78,{map:phosphor,bumpMap:phosphor,bumpScale:.043})
 const print=(map,metal=.08,rough=.52)=>standard(0xffffff,metal,rough,{map})
 function dialArt(c){
-  c.fillStyle='#192e49';c.fillRect(-500,-500,1000,1000)
+  c.fillStyle='#11233c';c.fillRect(-500,-500,1000,1000)
   const grad=c.createLinearGradient(-360,-350,240,480)
-  grad.addColorStop(0,'#5d85a534');grad.addColorStop(1,'#00051650')
+  grad.addColorStop(0,'#5d85a51e');grad.addColorStop(1,'#00051652')
   c.fillStyle=grad;c.fillRect(-500,-500,1000,1000)
   c.fillStyle='#f6f1dc'
   for(let i=0;i<60;i++){
@@ -27,20 +37,20 @@ function dialArt(c){
     c.fillRect(i%5?-1.4:-3.8,-477,i%5?2.8:7.6,i%5?45:28)
     c.restore()
   }
-  c.save();c.translate(0,-222)
+  c.save();c.translate(0,-230);c.scale(.87,.87)
   c.beginPath()
   c.moveTo(-28,-28);c.quadraticCurveTo(-14,-16,0,-28)
   c.quadraticCurveTo(14,-16,28,-28);c.lineTo(28,-3)
   c.quadraticCurveTo(28,16,0,38);c.quadraticCurveTo(-28,16,-28,-3);c.closePath()
   c.moveTo(0,-28);c.lineTo(0,-3);c.moveTo(-28,-3);c.lineTo(28,-3)
   c.lineWidth=5;c.strokeStyle='#f8f2e6';c.stroke();c.restore()
-  c.font='bold 43px Georgia, serif'
-  c.save();c.scale(1.28,1);c.fillText('TUDOR',0,-150);c.restore()
-  c.font='500 24px Arial';c.letterSpacing='2px'
-  c.fillText('PRINCE OYSTERDATE',0,-116)
-  c.font='32px Arial';c.fillText('200',-89,158);c.fillText('= 660',25,158)
-  c.font='italic 29px Georgia';c.fillText('m',-42,158);c.fillText('ft',87,158)
-  c.font='29px Arial';c.fillText('SUBMARINER',0,200)
+  c.font='bold 41px Georgia, serif'
+  c.save();c.scale(1.13,1);c.fillText('TUDOR',0,-167);c.restore()
+  c.font='500 21px Arial';c.letterSpacing='1px'
+  c.fillText('PRINCE OYSTERDATE',0,-136)
+  c.font='29px Arial';c.fillText('200',-74,162);c.fillText('=',-7,162);c.fillText('660',45,162)
+  c.font='italic 27px Georgia';c.fillText('m',-35,162);c.fillText('ft',86,162)
+  c.font='27px Arial';c.fillText('SUBMARINER',0,200)
   c.font='bold 16px Arial';c.fillText('T  SWISS  T',0,454)
   for(let i=0;i<2300;i++){
     c.fillStyle=rand()<.5?'#5c441c35':'#ffefd552'
@@ -50,7 +60,7 @@ function dialArt(c){
 }
 function bezelArt(c){
   const grad=c.createLinearGradient(-330,-360,360,360)
-  grad.addColorStop(0,'#516f8c');grad.addColorStop(.5,'#294768');grad.addColorStop(1,'#1e334e')
+  grad.addColorStop(0,'#425475');grad.addColorStop(.5,'#233556');grad.addColorStop(1,'#19263d')
   c.fillStyle=grad;c.fillRect(-500,-500,1000,1000)
   c.fillStyle='#fff9eb'
   for(let i=0;i<60;i++){
@@ -69,10 +79,10 @@ function bezelArt(c){
     c.beginPath();c.lineWidth=.3+rand()**4*2
     c.arc(0,0,(rand()<.59?499:404)+(rand()-.5)*8,a,a+rand()*.033);c.stroke()
   }
-  wear(c,1600,.44);grain(c,22)
+  wear(c,1400,.36);grain(c,24)
 }
 export function glass(opacity){
-  const m=standard(0xdbedfd,.35,.095,{transparent:true,opacity,depthWrite:false,envMapIntensity:2})
+  const m=standard(0xc3ddf2,.18,.072,{transparent:true,opacity,depthWrite:false,envMapIntensity:1.75})
   m.onBeforeCompile=shader=>{
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
       vec3 eye=normalize(vViewPosition);
@@ -80,10 +90,11 @@ export function glass(opacity){
       // A softbox streak follows the reflection vector across the dome.
       vec3 reflected=reflect(-eye,normal);
       float band=dot(reflected,normalize(vec3(.64,.74,.19)));
-      float sheen=exp(-46.*pow(abs(band+.3),2.));
-      float fresnel=pow(edge,3.65);
-      outgoingLight+=vec3(.69,.85,1.)*(.46*sheen+1.29*fresnel);
-      diffuseColor.a=min(.78,opacity+.63*fresnel+.073*sheen);
+      float sheen=exp(-66.*pow(abs(band+.3),2.));
+      float rim=exp(-2300.*pow(abs(band+.43),2.));
+      float fresnel=pow(clamp(edge,0.,1.),5.);
+      outgoingLight+=vec3(.78,.89,1.)*(.52*sheen+.33*rim+.74*fresnel);
+      diffuseColor.a=min(.87,opacity+.81*fresnel+.103*sheen+.036*rim);
       #include <opaque_fragment>`)
   }
   return m
@@ -91,7 +102,7 @@ export function glass(opacity){
 // The thick acrylic skirt reflects the dark bezel below it and the
 // softboxes above. Keep the centre clear for the dial and date loupe.
 function acrylic(){
-  const m=glass(.082),base=m.onBeforeCompile
+  const m=glass(.037),base=m.onBeforeCompile
   m.onBeforeCompile=shader=>{
     base(shader)
     shader.vertexShader='varying vec3 vCrystal;\n'+shader.vertexShader.replace('#include <begin_vertex>',
@@ -100,7 +111,7 @@ function acrylic(){
       float wall=smoothstep(14.03,14.61,length(vCrystal.xy));
       float shoulder=smoothstep(1.48,2.52,vCrystal.z);
       float internal=wall*(1.-.62*shoulder);
-      vec3 tint=vec3(.044,.059,.084)+.33*outgoingLight;
+      vec3 tint=vec3(.015,.021,.036)+.21*outgoingLight;
       outgoingLight=mix(outgoingLight,tint,internal);
       diffuseColor.a=max(diffuseColor.a,wall*(.73-.17*shoulder));
       #include <opaque_fragment>`)
@@ -114,7 +125,7 @@ export function exterior(part){
   const slope=.21
   const height=r=>.275-slope*(r-15.36)
   turned(g,[[15.36,.055],[18.95,height(18.95)-.22],[18.95,height(18.95)],[15.36,.275]],navy)
-  const art=ring(g,15.37,18.94,.008,print(canvasMap(2048,bezelArt),.28,.39)).geometry
+  const art=ring(g,15.37,18.94,.008,print(canvasMap(2048,bezelArt),.43,.44)).geometry
   const vertices=art.attributes.position
   for(let i=0;i<vertices.count;i++)vertices.setZ(i,height(Math.hypot(vertices.getX(i),vertices.getY(i))))
   art.computeVertexNormals()
@@ -129,17 +140,17 @@ export function exterior(part){
   g=part('bezel',4.24,53)
   // Broad, shallow scallops across the top lip. Fade the cutter into
   // the sloping shoulder, leaving the lower steel band uninterrupted.
-  const flutes=60
-  const bezel=turned(g,[[15.05,-1.02],[18.66,-1.02],[18.88,-.96],[19.53,-.42],
-    [19.63,-.31],[19.68,-.19],[19.7,.015],[19.67,.108],[19.58,.184],
+  const flutes=60,radius=dimensions.tudor.width/2
+  const bezel=turned(g,[[15.05,-1.02],[18.66,-1.02],[18.98,-.96],[radius-.18,-.42],
+    [radius-.06,-.31],[radius-.015,-.19],[radius,.015],[radius-.05,.108],[radius-.18,.184],
     [19.26,.352],[19.16,.378],[18.96,.378],[18.96,.106],[15.35,.866],
     [15.35,1.08],[15.05,1.08]],steel,0,0,0,flutes*16)
   const edge=bezel.geometry.attributes.position
   for(let i=0;i<edge.count;i++){
     const x=edge.getX(i),y=edge.getY(i),z=edge.getZ(i),r=Math.hypot(x,y)
     if(r<19.2||z<=-.31)continue
-    const cut=.5+.5*Math.cos(flutes*Math.atan2(y,x))
-    const depth=cut*T.MathUtils.smoothstep(r,19.2,19.65)*T.MathUtils.smoothstep(z,-.31,.015)
+    const cut=.5-.5*Math.cos(flutes*Math.atan2(y,x))
+    const depth=cut*T.MathUtils.smoothstep(r,19.2,radius-.16)*T.MathUtils.smoothstep(z,-.31,.015)
     const scale=1-.19*depth/r
     edge.setXYZ(i,x*scale,y*scale,z-.225*depth)
   }
@@ -149,15 +160,15 @@ export function exterior(part){
   turned(g,[[.001,1.52],[13.74,1.52],[14.25,1.12],[14.25,-2.14],[14.91,-2.14],
     [14.91,1.23],[14.89,1.51],[14.78,1.84],[14.44,2.38],[14.32,2.48],
     [14.11,2.52],[12.32,2.56],[.001,2.59]],acrylic())
-  torus(g,14.89,.062,1.41,glass(.54))
-  torus(g,14.35,.066,2.43,glass(.42))
+  torus(g,14.89,.045,1.41,glass(.38))
+  torus(g,14.35,.043,2.43,glass(.29))
   torus(g,14.66,.14,-2,glass(.5))
   g=part('cyclops',7.61,45.55)
   const lens=new T.SphereGeometry(1,56,36)
   const lp=lens.attributes.position
   const squash=t=>Math.sign(t)*Math.pow(Math.abs(t),.67)
   for(let i=0;i<lp.count;i++){
-    lp.setXYZ(i,squash(lp.getX(i))*2.94,squash(lp.getY(i))*2.25,Math.max(-.04,lp.getZ(i))*1.28)
+    lp.setXYZ(i,squash(lp.getX(i))*2.94,squash(lp.getY(i))*2.25,Math.max(-.04,lp.getZ(i))*1.34)
   }
   lens.computeVertexNormals()
   mesh(g,lens,glass(.32),10.96,0,0)
@@ -167,6 +178,8 @@ export function exterior(part){
   cut(g,diamond(1.31,8.43),.12,.025,silver)
   cut(g,diamond(.91,8.43),.05,.109,paint)
   tube(g,.53,.27,.12,steel);tube(g,.25,.29,.17,gold)
+  rim(g,.12,.246,.035,.317,silver,.012)
+  tube(g,.12,.01,.32,dark,0,0,32)
   g=part('minute',4.22,30.4)
   cut(g,[[-.65,-.95],[.65,-.95],[.65,12.41],[0,13.16],[-.65,12.41]],.18,0,silver)
   cut(g,[[-.4,1.18],[.4,1.18],[.4,12.23],[0,12.62],[-.4,12.23]],.035,.10,paint)
@@ -177,15 +190,19 @@ export function exterior(part){
   cut(g,[[-.6,1.36],[.6,1.36],[.6,5.42],[2.06,6.85],[.59,8.32],[.59,9.03],[-.59,9.03],[-.59,8.32],[-2.06,6.85],[-.6,5.42]],.042,.127,paint)
   tube(g,1.13,.22,0,silver)
   g=part('plots',3.26,27.18)
-  const lume=print(canvasMap(256,tritium))
+  const ink=standard(0xebe4cc,.06,.64)
+  const plots=[0xfff9ea,0xffefd7,0xfaf5e9,0xfdeacb].map(color=>{
+    const lume=paint.clone();lume.color.set(color);return lume
+  })
   for(let i=0;i<12;i++){
     if(i===3)continue
     const holder=group(g);holder.rotation.z=-i*PI/6
-    if(!i)cut(holder,[[-1.95,12.62],[1.95,12.62],[0,8.68]],.12,0,lume)
-    else{
-      const y=i%3?11.48:10.54,d=i%3?.95:1.75
-      cut(holder,[[-.93,y-d],[.93,y-d],[.93,y+d],[-.93,y+d]],.12,0,lume)
-    }
+    const y=i%3?11.48:10.54,d=i%3?.95:1.75
+    const outline=inset=>!i?
+      [[-1.95+inset*1.6,12.62-inset],[1.95-inset*1.6,12.62-inset],[0,8.68+inset*2.2]]:
+      [[-.93+inset,y-d+inset],[.93-inset,y-d+inset],[.93-inset,y+d-inset],[-.93+inset,y+d-inset]]
+    cut(holder,outline(0),.032,-.088,ink,.01)
+    cut(holder,outline(.117),.151,.0035,plots[(i*7)%4],.062)
   }
   g=part('dial',2.93,26.8)
   const face=new T.Shape()
@@ -209,7 +226,7 @@ export function exterior(part){
   tube(stem,.77,3.66,17.28,steel)
   for(let i=0;i<11;i++)torus(stem,.51,.078,19.54+i*.17,steel)
   g=part('crown',-.2,-.2)
-  const crown=group(g,21.32,0);crown.rotation.y=PI/2
+  const crown=group(g,21.82,0);crown.rotation.y=PI/2;crown.scale.z=1.255
   const grip=turned(crown,[[.64,-1.46],[3.22,-1.46],[3.49,-1.25],[3.49,1.12],
     [3.15,1.34],[2.92,1.46],[2.7,1.53],[.64,1.53]],steel,0,0,0,36*6)
   const ridges=grip.geometry.attributes.position

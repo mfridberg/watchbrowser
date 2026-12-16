@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {PI,polished,TAU,polar,group,mesh,canvasMap,standard,grain,rand,brushing,steel,silver,lathed,satin,dark,black,gold,tube,torus,ring,box,turned,rim,path,hole,cut,teeth} from './workshop.js'
+import {PI,polished,TAU,polar,group,mesh,canvasMap,standard,grain,rand,brushing,steel,silver,lathed,satin,dark,black,gold,tube,torus,ring,box,turned,rim,path,hole,cut} from './workshop.js'
 import {middleCase} from './case.js'
 import {glass} from './exterior.js'
 
@@ -8,30 +8,35 @@ const bright=standard(0xf9fcff,.48,.25)
 const blued=standard(0x094298,.64,.19)
 const shadow=standard(0x333943,.83,.3)
 const snowRadius=15.48
-const reserveX=-3.13,reserveY=-5.78
+const reserveX=-3.13,reserveY=-5.78,fanStart=1.48,fanEnd=3.33
 
 // Staggered shallow ridges laid over a pale, granular base. The same
 // surface relief drives the bump map so highlights move under rotation.
 function snow(c){
-  c.fillStyle='#ededef';c.fillRect(-500,-500,1000,1000)
+  c.fillStyle='#eeeef0';c.fillRect(-500,-500,1000,1000)
   c.lineCap='round'
   for(let i=0;i<47000;i++){
     const x=rand()*1040-520,y=rand()*1060-530
-    const l=2+rand()**3*34,w=.21+rand()**3*3.1
-    const skew=.17+.15*Math.sin(.047*x+.084*y)+.16*(rand()-.5)
+    const l=1+rand()**3*27,w=.28+rand()**3*3.7
+    const skew=.2+.27*Math.sin(.047*x+.084*y)+.24*(rand()-.5)
     c.lineWidth=w
     for(const side of [-1,1]){
       const u=x+w*.58*side
-      c.strokeStyle=side<0?'rgba(75,90,116,.137)':'rgba(255,255,255,.62)'
+      c.strokeStyle=side<0?'rgba(69,83,105,.21)':'rgba(255,255,255,.75)'
       c.beginPath();c.moveTo(u,y);c.quadraticCurveTo(u+skew*l*.19-1,y-l*.47,u+skew*l,y-l);c.stroke()
     }
   }
-  grain(c,10)
+  grain(c,13)
 }
+// Use the same outlines for printed signatures and the applied dial mark.
+const monogram=[
+  [[-3,-33],[-3,-13],[-11,-7],[-11,-23],[-24,-13],[-24,13],[-14,22],[-14,0],[-3,-7],[-3,23],[-16,33],[-39,17],[-39,-8]],
+  [[4,-14],[22,-33],[40,-23],[32,-13],[16,-23],[12,-18],[40,9],[40,16],[20,33],[2,20],[10,11],[27,23],[31,17],[4,-9]]
+]
 export function signature(c,x,y,scale,colour='#101728'){
   c.save();c.translate(x,y);c.scale(scale,scale)
   c.fillStyle=colour
-  c.fill(new Path2D('M-3 -33L-3 -13L-11 -7L-11 -23L-24 -13L-24 13L-14 22L-14 0L-3 -7L-3 23L-16 33L-39 17L-39 -8ZM4 -14L22 -33L40 -23L32 -13L16 -23L12 -18L40 9L40 16L20 33L2 20L10 11L27 23L31 17L4 -9Z'))
+  for(const points of monogram)c.fill(new Path2D('M'+points.join('L')+'Z'))
   c.restore()
 }
 export function lettering(c,x,y,size,colour){
@@ -46,11 +51,6 @@ function printing(c){
     c.fillRect(i%5?-3.3:-5,-471,i%5?6.6:10,i%5?11:19);c.restore()
   }
   lettering(c,0,-184,48,'#131723')
-  const grad=c.createLinearGradient(-40,-282,34,-220)
-  ;['#1a1b1d','#a9afb3','#424649','#fff','#282c31'].forEach((col,i)=>grad.addColorStop(i*.25,col))
-  c.shadowColor='#080a15aa';c.shadowBlur=3;c.shadowOffsetY=3
-  signature(c,0,-246,1,grad)
-  c.shadowColor='transparent'
   c.font='600 25px Arial';c.fillStyle='#142d54'
   c.fillText('SPRING DRIVE',0,255)
   c.font='bold 10px Arial';c.letterSpacing='1px'
@@ -69,7 +69,7 @@ function facet(g,points,m){
   mesh(g,geo,m)
 }
 function dauphine(g,l,w,back){
-  const a=[-w,0,.06],b=[0,-back,.06],c=[w,0,.06],d=[0,l,.06],p=[0,0,.36]
+  const a=[-w,0,.06],b=[0,-back,.06],c=[w,0,.06],d=[0,l,.06],p=[0,0,.33]
   cut(g,[a,b,c,d].map(([x,y])=>[x,y]),.115,0,mirror,.012)
   facet(g,[a,b,p],mirror);facet(g,[b,c,p],bright)
   facet(g,[c,d,p],shadow);facet(g,[d,a,p],bright)
@@ -85,21 +85,25 @@ function index(g,y,w){
 function sector(r,start,end){
   const shape=new T.Shape()
   shape.moveTo(0,0)
+  // absarc starts a fresh path if there are no curves yet. Explicitly
+  // include the radial edge so the fan reaches all the way to its pivot.
+  shape.lineTo(r*Math.cos(start),r*Math.sin(start))
   shape.absarc(0,0,r,start,end,false);shape.closePath()
   return shape
 }
 function reserve(part){
-  const fan=part('gauge',2.92,31.12,reserveX,reserveY)
-  const start=1.48,end=3.33
+  const fan=part('gauge',2.685,31.12,reserveX,reserveY)
+  const start=fanStart,end=fanEnd
   cut(fan,sector(4.93,start,end),.074,0,dark,.012)
   cut(fan,sector(4.84,start,end),.077,.038,satin,.008)
   cut(fan,sector(3.43,start,end),.074,.095,standard(0xd8d9d9,.25,.5),.01)
   for(let i=0;i<=24;i++){
     const a=PI/2-start-i*(end-start)/24
-    box(fan,.085,1.35,.052,...polar(4.16,a),.086,i===0||i===24?dark:bright,-a)
+    box(fan,.064,1.33,.034,...polar(4.16,a),.088,i===0||i===24?dark:bright,-a)
   }
-  box(fan,.41,1.07,.15,0,3.98,.17,shadow)
-  const hand=part('reserve',3.24,31.62,reserveX,reserveY)
+  box(fan,.27,1.07,.046,0,3.98,.11,shadow)
+  const hand=part('reserve',2.92,31.62,reserveX,reserveY)
+  tube(hand,.214,.389,-.244,steel)
   cut(hand,[[-.227,-.06],[.227,-.06],[.055,4.78],[-.055,4.78]],.13,0,steel,.018)
   box(hand,.11,4.29,.025,-.064,2.14,.079,dark)
   tube(hand,.63,.24,0,dark);tube(hand,.56,.25,.04,lathed)
@@ -112,7 +116,7 @@ export function seikoExterior(part){
   rim(g,16.17,18.75,.115,-1.37,dark)
   g=part('crystal',5.39,58.25)
   const dome=[[.001,-.48],[15.48,-.83],[15.51,-1.05],[15.83,-1.05],[15.83,.17],[15.73,.34]]
-  for(let i=24;i>=0;i--)dome.push([Math.max(.001,15.54*i/24),.83-.39*(i/24)**2])
+  for(let i=24;i>=0;i--)dome.push([Math.max(.001,15.54*i/24),.797-.357*(i/24)**2])
   turned(g,dome,glass(.055))
   torus(g,15.69,.105,.328,glass(.58))
   g=part('crystalSeal',3.95,56.8)
@@ -132,27 +136,45 @@ export function seikoExterior(part){
   const outline=path([[-2.09,-1.58],[2.09,-1.58],[2.09,1.58],[-2.09,1.58]])
   outline.holes.push(path([[-1.69,-1.14],[1.69,-1.14],[1.69,1.14],[-1.69,1.14]]))
   cut(g,outline,.35,0,steel,.07)
-  box(g,3.97,.2,.11,0,1.34,.154,bright)
-  box(g,3.97,.16,.11,0,-1.34,.154,shadow)
+  box(g,3.97,.2,.076,0,1.34,.143,bright)
+  box(g,3.97,.16,.076,0,-1.34,.143,shadow)
   g=part('dial',2.6,30.65)
   const face=new T.Shape()
-  face.absarc(0,0,snowRadius,0,TAU);hole(face,0,0,.714);hole(face,reserveX,reserveY,.26)
+  face.absarc(0,0,snowRadius,0,TAU);hole(face,0,0,.714)
+  // Mill the actual fan-shaped opening and round it around the pivot.
+  const recess=new T.Path()
+  recess.absarc(reserveX,reserveY,5,fanStart-.014,fanEnd+.014,false)
+  recess.absarc(reserveX,reserveY,.32,fanEnd+.014,fanStart+TAU-.014,false)
+  recess.closePath();face.holes.push(recess)
   face.holes.push(path([[10.02,-1.16],[13.46,-1.16],[13.46,1.16],[10.02,1.16]]))
   cut(g,face,.44,0,silver,.018)
   const relief=canvasMap(1536,snow),map=canvasMap(2048,c=>{
     c.drawImage(relief.image,-500,-500,1000,1000);printing(c)
   })
-  const mat=standard(0xffffff,.07,.63,{map,bumpMap:relief,bumpScale:.105,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.39})
+  const mat=standard(0xffffff,.06,.65,{map,bumpMap:relief,bumpScale:.187,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.27})
   faceGeometry(g,face,snowRadius,.225,mat)
+  for(const points of monogram){
+    const scale=snowRadius/500
+    cut(g,points.map(([x,y])=>[x*scale,(246-y)*scale]),.166,.308,mirror,.027)
+  }
   reserve(part)
   g=part('flange',3.36,14.36)
   turned(g,[[14.93,-.48],[15.66,-.48],[15.69,.46],[15.38,.46]],satin)
   torus(g,15.4,.039,.461,mirror)
   g=part('case',0,5.1);middleCase(g,true)
   g=part('crown',-.2,5.1)
-  const crown=group(g,22.29,0);crown.rotation.y=PI/2
-  rim(crown,.64,2.7,2.83,0,mirror);teeth(crown,2.76,24,.4,.422,2.38,0,silver)
-  torus(crown,2.55,.18,1.26,mirror)
+  const crown=group(g,21.77,0);crown.rotation.y=PI/2
+  const knurl=turned(crown,[[.64,-1.44],[2.65,-1.44],[3.02,-1.19],[3.02,1.1],
+    [2.77,1.32],[2.55,1.42],[.64,1.42]],mirror,0,0,0,24*8)
+  const rimPoints=knurl.geometry.attributes.position
+  for(let i=0;i<rimPoints.count;i++){
+    const x=rimPoints.getX(i),y=rimPoints.getY(i)
+    if(Math.hypot(x,y)<2.9)continue
+    const f=1-.104*(.5+.5*Math.cos(24*Math.atan2(x,y)))**.6
+    rimPoints.setXY(i,x*f,y*f)
+  }
+  knurl.geometry.computeVertexNormals()
+  torus(crown,2.55,.129,1.32,mirror)
   tube(crown,2.42,.25,1.354,satin)
   const mark=ring(crown,0,2.39,1.49,standard(0xeeeeee,.64,.33,{map:canvasMap(512,c=>{
     brushing(c);signature(c,0,0,8,'#282a2d');signature(c,4,-7,7.88,'#f8f8f8')

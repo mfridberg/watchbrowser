@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Tudor Snowflake — Ref. 9411/0</title>
-  <style>/*STYLE*/</style>
+  <style id="watchStyles">/*STYLE*/</style>
 </head>
 <body>
 <main id="viewer">
@@ -69,6 +69,13 @@
     <button class="dismiss" data-icon="close" aria-label="Close"></button>
     <small>REFERENCE 9411/0</small>
     <h2 id="aboutTitle">Explore the Snowflake</h2>
+    <dl class="dimensions" aria-label="Assembled dimensions">
+      <div><dt>Width</dt><dd id="caseWidth"></dd></div>
+      <div><dt>Lug to lug</dt><dd id="caseLength"></dd></div>
+      <div><dt>Thickness</dt><dd id="caseHeight"></dd></div>
+      <div><dt>Strap</dt><dd id="lugWidth"></dd></div>
+    </dl>
+    <p class="measurement">Width excludes the crown.<span class="tudorOnly"> Thickness includes the date lens.</span><span class="astronOnly"> ≈ indicates an estimate from photographs.</span></p>
     <dl>
       <dt>Rotate</dt><dd>Drag or use arrow keys</dd>
       <dt>Pan</dt><dd>Shift-drag, right-drag or use two fingers</dd>
@@ -101,7 +108,14 @@
       <a href="https://ranfft.org/caliber/4168-ETA-2784" target="_blank" rel="noopener">ETA 2784 ↗</a>
     </div>
   </dialog>
-  <div id="error" hidden>3D rendering is unavailable. Open this file in a browser with WebGL 2 enabled.</div>
+  <div id="loading" hidden>
+    <div class="loadDial" aria-hidden="true"><i></i></div>
+    <div>
+      <strong id="loadTitle" role="status" aria-live="polite" aria-atomic="true"></strong>
+      <span id="loadStage"></span>
+    </div>
+    <button id="retry" hidden>Retry</button>
+  </div>
 </main>
 <script>/*SCRIPT*/</script>
 </body></html>

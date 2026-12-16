@@ -1,25 +1,27 @@
 import * as T from 'three'
+import {dimensions} from './dimensions.js'
 import {drill} from './clearance.js'
-import {PI,polished,group,mesh,tube,torus,rim,turned,steel,satin,silver,black,dark} from './workshop.js'
+import {PI,polished,group,mesh,torus,rim,turned,steel,satin,silver,black,dark} from './workshop.js'
 
 // Longitudinal stations run from the crown line all the way around the
 // rounded lug nose. Separate strips retain a crisp break at polished facets.
 export function middleCase(parent,gs=false){
-  const half=gs?24.5:23.45, waist=gs?20.5:19.45
+  const size=gs?dimensions.seiko:dimensions.tudor
+  const half=size.length/2,waist=gs?size.width/2:19.44,lug=size.lugs/2
   const shoulder=gs?19.74:19.14, seat=gs?16.95:16.05
   const face=gs?2.48:2.56, rear=gs?-2.64:-2.48
   const tipRadius=gs?1.47:.62, start=half-tipRadius
-  const outer=y=>{
-    const f=y/half
-    return waist-(gs?8.26:6.14)*f*f*(1+(gs?.44:.24)*(1-f))
-  }
+  // Smooth waist and tapered shoulders fitted to both halves of the
+  // front photographs. The flank is tangent to the crown line at y=0.
+  const outer=y=>gs?waist-.946*(Math.hypot(y,18)-18)+.00593*y*y:
+    waist-(Math.hypot(y,11)-11)+.01451*y*y
   const sag=y=>Math.max(0,(y-8)/(start-8))**2
   // Keep the brushed shoulders high over the spring-bar bores, then
   // roll the Tudor lug down into a rounded end.
   const drop=y=>Math.max(0,(y-11)/(half-11))
   const top=y=>face-(gs?3.9*sag(y):6.21*(1-Math.sqrt(Math.max(0,1-drop(y)**3.55))))
   // Thin the exposed flank without moving the thread or the gasket seat.
-  const bottom=(y,x=outer(y))=>gs?rear-1.72*sag(y)*T.MathUtils.smoothstep(y,17.9,start):
+  const bottom=(y,x=outer(y))=>gs?rear-1.72*sag(y)*T.MathUtils.smoothstep(Math.hypot(x,y),18.1,20.3):
     rear+(.68-2.35*(y/half)**2.12)*T.MathUtils.smoothstep(Math.hypot(x,y),17.05,19.4)
   const tipRise=top(half)-bottom(half)
   const polish=polished(gs?0xd4d8dc:0xe9e8e4,.96,gs?.108:.166,gs?.068:.335)
@@ -29,20 +31,21 @@ export function middleCase(parent,gs=false){
   const chord=(r,v)=>Math.sqrt(Math.max(0,r*r-v*v))
   // Cross section from the inside of the case to the outside and back.
   function section(y,t=0){
-    const x=outer(y),inner=Math.max(chord(seat,y),y>=chord(seat,10)?10:0)
+    const x=outer(y),inner=Math.max(chord(seat,y),lug)
     const blend=Math.max(0,Math.min(1,(y-6)/12))
     const fillet=1-Math.cos(t)
     // Continue the slope of each rail through the tip. Both meet at the
     // same tangent without a flat cut across the brushed surface.
     const tipCentre=(top(start)+bottom(start))*.5-.42
     const hi=gs?top(y)*(1-fillet)+tipCentre*fillet:top(y)
-    const lo=gs?bottom(y)*(1-fillet)+tipCentre*fillet:bottom(y,x-.17)+tipRise*fillet
+    const lift=gs?(tipCentre-bottom(y,x-.17))*fillet:tipRise*fillet
+    const lo=bottom(y,x-.17)+lift
     const taper=gs?1-fillet:Math.min(1,Math.max(0,(hi-lo)/1.6))
     const edge=(gs?.52*blend:.24+.04*blend)*taper
     const bevel=(gs?.88:.27)*taper
     return [[inner,y,hi],[x-corner-.05,y,hi-edge],[x-corner,y,hi-edge-.025*taper],
       [x-.055,y,hi-edge-bevel],[x,y,hi-edge-bevel-.075*taper],
-      [x,y,lo+.21*taper],[x-.17,y,lo],[inner,y,gs?lo:bottom(y,inner)+tipRise*fillet]]
+      [x,y,lo+.21*taper],[x-.17,y,lo],[inner,y,bottom(y,inner)+lift]]
   }
   // A slight convexity in the polished sides spreads strip-light reflections
   // across the height of the case. Keep hard normals at the bevels.
@@ -79,7 +82,7 @@ export function middleCase(parent,gs=false){
     geo.setIndex(faces);geo.computeVertexNormals()
     return mesh(g,geo,material)
   }
-  const split=chord(seat,10),end=chord(shoulder,10)
+  const split=chord(seat,lug),end=chord(shoulder,lug)
   const sweep=[]
   for(let i=0;i<=64;i++)sweep.push(section(split*i/64))
   for(let i=1;i<=88;i++)sweep.push(section(split+(start-split)*i/88))
@@ -91,7 +94,7 @@ export function middleCase(parent,gs=false){
   for(let j=0;j<=16;j++){
     const row=[]
     for(let i=0;i<=90;i++){
-      const x=10*i/90
+      const x=lug*i/90
       const y=T.MathUtils.lerp(chord(seat,x),chord(shoulder,x),j/16)
       row.push([[x,y,top(y)],[x,y,bottom(y,x)]])
     }
@@ -106,7 +109,7 @@ export function middleCase(parent,gs=false){
   for(const sx of [-1,1])for(const sy of [-1,1]){
     const g=group(parent);g.scale.set(sx,sy,1)
     const surfaces=[satinTop,silver,gs?polish:silver,steel,polish,silver,satinTop]
-    const contours=gs?{}:{4:'flank',6:'underside'}
+    const contours={4:gs?undefined:'flank',6:'underside'}
     const sides=surfaces.map((m,i)=>strip(g,sweep,i,i+1,m,contours[i]))
     strip(g,sweep.slice(0,65),7,0,steel)
     const innerWall=strip(g,inside,7,0,satinTop)
@@ -115,33 +118,20 @@ export function middleCase(parent,gs=false){
       const rows=fill[j].map(([a,b],i)=>[a,fill[j-1][i][0],fill[j-1][i][1],b])
       strip(g,rows,0,1,satinTop);strip(g,rows,2,3,satinTop)
     }
-    if(!gs){
-      // Bore both walls on the transverse spring-bar axis. Match the lip
-      // of the countersink to the changing curvature of the polished side.
-      const y=half-2.25,z=-2.06,r=.605,n=32
-      const walls=[innerWall,sides[4]]
-      for(const wall of walls)wall.geometry=wall.geometry.toNonIndexed()
-      drill(walls,r,true,z,y,n)
-      const rows=[]
-      for(let i=0;i<=n;i++){
-        const c=Math.cos(2*PI*i/n),s=Math.sin(2*PI*i/n)
-        const v=y+r*c,h=z+r*s
-        const cross=section(v),high=cross[4][2],depth=high-cross[5][2]
-        const x=outer(v)+belly(depth,(high-h)/depth)
-        rows.push([[10,v,h],[10.13,y+.48*c,z+.48*s],[x-.15,y+.48*c,z+.48*s],[x,v,h]])
-      }
-      strip(g,rows,0,1,steel);strip(g,rows,1,2,dark);strip(g,rows,2,3,steel)
-      continue
+    // Bore both walls on the transverse spring-bar axis. Match the lip
+    // of the countersink to the changing curvature of the polished side.
+    const y=gs?21.88:21.2,z=gs?-2.89:-2.06,r=gs?.51:.62,n=32
+    const bore=gs?.395:.48
+    drill([innerWall,sides[4]],r,true,z,y,n)
+    const rows=[]
+    for(let i=0;i<=n;i++){
+      const c=Math.cos(2*PI*i/n),s=Math.sin(2*PI*i/n)
+      const v=y+r*c,h=z+r*s
+      const cross=section(v),high=cross[4][2],depth=high-cross[5][2]
+      const x=outer(v)+(gs?0:belly(depth,(high-h)/depth))
+      rows.push([[lug,v,h],[lug+.13,y+bore*c,z+bore*s],[x-.15,y+bore*c,z+bore*s],[x,v,h]])
     }
-    const y=half-2.62,z=(top(y)+bottom(y))*.5-.55
-    const bore=group(g,outer(y),y,z)
-    bore.rotation.order='ZYX'
-    bore.rotation.z=Math.atan((outer(y-.05)-outer(y+.05))*10)
-    bore.rotation.y=PI/2
-    tube(bore,.5,.043,.013,dark);tube(bore,.383,.052,.022,black)
-    torus(bore,.481,.047,.03,silver)
-    const innerHole=group(g,9.985,y,z);innerHole.rotation.y=-PI/2
-    tube(innerHole,.58,.04,0,dark);torus(innerHole,.553,.04,.021,steel)
+    strip(g,rows,0,1,steel);strip(g,rows,1,2,dark);strip(g,rows,2,3,steel)
   }
   // An uninterrupted annular seat carries the crystal and back threads.
   const insideR=gs?15.8:15.28
@@ -162,8 +152,8 @@ export function middleCase(parent,gs=false){
       const rows=[]
       for(let j=0;j<=54;j++){
         const t=Math.min(1,j/36),a=Math.max(0,j-36)*PI/36
-        const x=18+3.03*t+.53*Math.sin(a),round=Math.cos(a)
-        const outside=9.14-4.92*t+1.62*t*t,inside=3.54+.05*t
+        const x=17.22+4.25*t+.53*Math.sin(a),round=Math.cos(a)
+        const outside=8.36-4.47*t+1.38*t*t,inside=3.54+.05*t
         const mid=(outside+inside)*.5,width=(outside-inside)*.5*round
         const height=(2.11-.18*t*t)*round
         const row=[]
@@ -179,6 +169,6 @@ export function middleCase(parent,gs=false){
     }
   }
   const neck=group(parent,waist-.14,0,-.2);neck.rotation.y=PI/2
-  rim(neck,.84,1.96,gs?.99:1.04,0,steel)
+  rim(neck,.84,1.96,gs?.42:1.04,0,steel)
   for(let i=0;i<4;i++)torus(neck,1.95,.063,i*.12,steel)
 }

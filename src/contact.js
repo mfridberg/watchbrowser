@@ -2,7 +2,7 @@ import * as T from 'three'
 
 // Perspective screen-space contact shading. Work in dial millimetres so that
 // the same radius works on an isolated jewel and on the whole assembly.
-export function contact(renderer,scene,camera){
+export function contact(renderer,scene,camera,width){
   const depth=new T.DepthTexture(1,1,T.UnsignedIntType)
   const target=new T.WebGLRenderTarget(1,1,{depthTexture:depth})
   const depthOnly=new T.MeshBasicMaterial({colorWrite:false})
@@ -11,7 +11,7 @@ export function contact(renderer,scene,camera){
   // Normalise the frustum to the watch so zooming does not move its shadows.
   const keyCamera=new T.OrthographicCamera()
   keyCamera.layers.set(1)
-  const shadowSize=renderer.domElement.clientWidth<650?1024:1536
+  const shadowSize=width<650?1024:1536
   const keyDepth=new T.DepthTexture(shadowSize,shadowSize,T.UnsignedIntType)
   const keyTarget=new T.WebGLRenderTarget(shadowSize,shadowSize,{depthTexture:keyDepth})
   const lightMatrix={value:new T.Matrix4()},shadowExtent={value:1}
@@ -36,6 +36,16 @@ export function contact(renderer,scene,camera){
         uniform mat4 lightMatrix;
         uniform vec3 lightDirection;
       `+shader.fragmentShader
+      // Directional lights have no apparent area. Limit their narrow
+      // specular peaks to approximate a diffused studio source, retaining
+      // the hue of gold and blued steel and the contrast of the room map.
+      shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`
+        #include <lights_fragment_end>
+        vec3 flash=reflectedLight.directSpecular;
+        float peak=max(flash.r,max(flash.g,flash.b));
+        float excess=max(0.,peak-.44);
+        reflectedLight.directSpecular*=1.-(excess*excess)/((1.18+excess)*max(.001,peak));
+      `)
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
         float shadow=0.0;
         float relativeDepth=vViewPosition.z/focus;

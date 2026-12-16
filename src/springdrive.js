@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {PI,TAU,polar,group,mesh,canvasMap,standard,grain,perlage,steel,silver,lathed,satin,dark,black,gold,pale,bronze,ruby,blue,tube,torus,ring,box,rim,path,hole,cut,teeth,wheel,screw,jewel} from './workshop.js'
+import {PI,TAU,polar,group,mesh,canvasMap,standard,grain,perlage,steel,silver,lathed,satin,dark,black,gold,pale,bronze,ruby,blue,tube,torus,ring,box,winding,rim,path,hole,cut,teeth,wheel,screw,jewel} from './workshop.js'
 import {mainspring} from './movement.js'
 import {signature,lettering} from './seiko.js'
 
@@ -24,7 +24,8 @@ function striped(c,rotor){
   }
 }
 function stripes(g,s,z,rotor){
-  const material=standard(0xffffff,.53,.26,{map:canvasMap(1024,c=>striped(c,rotor))})
+  const finish=canvasMap(1024,c=>striped(c,rotor))
+  const material=standard(0xffffff,.71,.325,{map:finish,bumpMap:finish,bumpScale:.061})
   for(const sign of [-1,1]){
     const geo=new T.ShapeGeometry(s,80),uv=geo.attributes.uv
     for(let i=0;i<uv.count;i++)uv.setXY(i,.5+sign*uv.getX(i)/29.4,.5+uv.getY(i)/29.4)
@@ -108,8 +109,8 @@ export function springDrive(part){
   for(const [x,y,a,l] of [[10.85,3.46,-.34,4.3],[7.27,10.36,1.87,4.96]]){
     const coil=group(g,x,y);coil.rotation.z=a
     const core=group(coil);core.rotation.x=PI/2;core.scale.set(.61,.61,1)
-    tube(core,1.14,l,0,bronze)
-    for(let i=0;i<39;i++)torus(core,1.13,.072,(i-19)*l/39,copper)
+    tube(core,1.102,l,0,bronze)
+    winding(core,1.15,l-.35,39,(l-.35)/81,copper)
     for(const side of [-1,1])tube(core,1.33,.23,side*l/2,steel)
   }
   g=part('circuit',-.51,-28.43,-6.27,6.29)

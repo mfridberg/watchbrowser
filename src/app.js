@@ -1,8 +1,9 @@
-import {createScene} from './scene.js'
+import {createControls} from './controls.js'
+import {createDisplay,runWorker} from './display.js'
 import {calibres} from './calibres.js'
 import {catalog} from './catalog.js'
-async function start(){
-await document.fonts.load('48px Fraktur').catch(()=>{})
+import {dimensions} from './dimensions.js'
+function start(source){
 let sections,names,ids,number
 
 const $=id=>document.getElementById(id)
@@ -24,10 +25,12 @@ const paths={
 const icon=id=>`<svg viewBox="0 0 24 24" fill="${['pause','play'].includes(id)?'currentColor':'none'}" stroke="currentColor" stroke-width="${id==='help'?2.4:1.75}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[id]}"/></svg>`
 document.querySelectorAll('[data-icon]').forEach(n=>n.insertAdjacentHTML('afterbegin',icon(n.dataset.icon)))
 const canvas=$('watch'),panel=$('panel'),labels=$('labels'),tip=$('tooltip')
-let model
-try{model=createScene(canvas)}catch(err){$('error').hidden=false;throw err}
-const {state,screen,pick}=model
-let showLabels=true, view='default', savedView, last=performance.now(), previousFocus
+const model=createControls(canvas)
+const {state}=model
+const display=createDisplay(canvas,source)
+const loading=$('loading'),ready=new Set()
+let generation=0,preparing=false,failed=false,clickPoint=null
+let showLabels=true,view='default',savedView,previousFocus
 const pointers=new Map()
 let drag=false,hoverPoint=null,travel=0,pan=false
 const caption=document.querySelector('.caption')
@@ -124,7 +127,7 @@ $('movement').onclick=()=>{
 $('angles').onclick=e=>{if(e.target.dataset.view)changeView(e.target.dataset.view)}
 $('reset').onclick=()=>state.solo?model.home('detail'):changeView('default')
 function clearHover(){
-  state.hover=hoverPoint=null
+  state.hover=hoverPoint=clickPoint=null
   canvas.style.cursor=''
   tip.hidden=true
 }
@@ -149,7 +152,7 @@ function openPanel(index){
 }
 const dismiss=`<button class="dismiss" aria-label="Close">${icon('close')}</button>`
 function select(id,alone=state.solo){
-  if(!alone&&state.movement&&!model.inTrain(id)){
+  if(!alone&&state.movement&&!(id in calibres[currentWatch].levels)){
     state.movement=false;view=savedView='default'
     explode(76);model.home();updateCaption()
   }
@@ -159,7 +162,7 @@ function select(id,alone=state.solo){
   if(!alone)exitSolo()
   state.selected=id
   document.body.classList.toggle('solo',state.solo)
-  const returnLabel=state.movement&&model.inTrain(id)?'Show movement':'Show full watch'
+  const returnLabel=state.movement&&(id in calibres[currentWatch].levels)?'Show movement':'Show full watch'
   const category=sections.find(s=>id in s[1])[0]
   panel.innerHTML=`<div class="top"><button id="all">${icon('list')} Parts index</button>${dismiss}</div>
     <div class="description"><small>${number(id)} &nbsp; / &nbsp; ${category}</small>
@@ -244,9 +247,7 @@ canvas.onpointerup=canvas.onpointercancel=e=>{
   if(!pointers.size){
     drag=false;canvas.classList.remove('dragging')
     if(travel<4&&!pan&&e.type==='pointerup'){
-      const id=pick(...position(e))
-      if(id&&!state.solo)select(id)
-      else if(!id)closePanel()
+      if(!preparing)clickPoint=position(e)
     }
   }
 }
@@ -332,10 +333,21 @@ function updateCaption(){
   previousLayout=''
 }
 function chooseWatch(id){
-  if(currentWatch===id)return
+  if(currentWatch===id&&!failed)return
   closePanel();clearHover();closeMenus()
-  model.switchWatch(id)
+  if(failed)requestAnimationFrame(loop)
   currentWatch=id
+  display.select(++generation)
+  failed=false
+  preparing=true
+  canvas.setAttribute('aria-busy','true')
+  document.body.classList.add('preparing')
+  loading.classList.toggle('cached',ready.has(id))
+  loading.classList.remove('failed')
+  $('retry').hidden=true
+  $('loadTitle').textContent='Loading '+(id==='astron'?'Seiko Astron':watches[id].brand)
+  progress(ready.has(id)?'render':'start')
+  loading.hidden=false
   const watch=watches[id]
   ;({sections,names,ids,number}=catalog(id))
   for(const key of Object.keys(watches)){
@@ -346,8 +358,41 @@ function chooseWatch(id){
   updateCaption()
   $('guide').querySelector('small').textContent='REFERENCE '+watch.ref
   $('aboutTitle').textContent='Explore the '+watch.name
+  const {width,length,height,lugs}=dimensions[id]
+  const estimate=id==='astron'?'≈':''
+  $('caseWidth').textContent=width+' mm'
+  $('caseLength').textContent=estimate+length+' mm'
+  $('caseHeight').textContent=height+' mm'
+  $('lugWidth').textContent=estimate+lugs+' mm'
   document.title=watch.brand+' '+watch.name+' — '+watch.ref
 
+}
+function progress(stage,count){
+  const messages={
+    start:'Preparing the watch',studio:'Setting up the studio',
+    exterior:'Building the case and dial',movement:'Assembling the '+calibres[currentWatch].name,
+    fit:'Fitting '+count+' parts',shafts:'Aligning the hands and gears',render:'Rendering the watch'
+  }
+  $('loadStage').textContent=messages[stage]
+}
+function finishLoading(){
+  ready.add(currentWatch)
+  preparing=false
+  loading.hidden=true
+  document.body.classList.remove('preparing')
+  canvas.setAttribute('aria-busy','false')
+}
+function loadError(error){
+  console.error(error)
+  failed=true
+  preparing=false
+  loading.classList.remove('cached')
+  loading.classList.add('failed')
+  loading.hidden=false
+  $('loadTitle').textContent='Couldn’t load '+watches[currentWatch].brand
+  $('loadStage').textContent=/webgl|context/i.test(error.message)?'This viewer needs WebGL 2.':'The 3D view could not start.'
+  $('retry').hidden=false
+  canvas.setAttribute('aria-busy','false')
 }
 function readWatch(){
   const hash=location.hash.slice(1).toLowerCase()
@@ -364,7 +409,7 @@ const shadows=['bezel','dial','case','plate','bridge','back'].map(id=>{
   const el=document.createElement('i');$('shadows').append(el)
   return {id,el}
 })
-function layout({px,spread,lightX,lightY}){
+function layout({px,spread,lightX,lightY,anchors,shadows:positions}){
   const viewer=$('viewer')
   viewer.style.setProperty('--beam-x',(48+lightX*32)+'%')
   viewer.style.setProperty('--beam-y',(47-lightY*27)+'%')
@@ -374,8 +419,8 @@ function layout({px,spread,lightX,lightY}){
   labels.hidden=!showLabels||hide||(!state.movement&&spread<.23)
   if(!labels.hidden){
     const boxes=[caption.getBoundingClientRect(),document.querySelector('.dock').getBoundingClientRect(),document.querySelector('header').getBoundingClientRect(),document.querySelector('nav').getBoundingClientRect()]
-    for(const {id,btn,path,dot,point,dx,dy} of tags){
-      const [x,y]=screen(id,mobile&&id==="back"?[-12.6,9,1.2]:point)
+    for(const [i,{id,btn,path,dot,dx,dy}] of tags.entries()){
+      const [x,y]=anchors[i]
       let right=dx>0
       const w=btn.offsetWidth
       if(mobile&&!state.movement)right=!(["plate","back"].includes(id))&&(id==="crystal"||id==="reserve"||x>W/2)
@@ -417,8 +462,8 @@ function layout({px,spread,lightX,lightY}){
   const floor=$('shadows')
   floor.hidden=state.solo||state.movement||state.zoom>1.65
   if(!floor.hidden){
-    const layers=shadows.map(({id,el})=>{
-      const [x,y,depth]=screen(id,[0,0,0])
+    const layers=shadows.map(({id,el},i)=>{
+      const [x,y,depth]=positions[i]
       const r=px*depth*(id==='case'?21:id==='bezel'?19:id==='back'?17:14)
       return {x,y,r,el}
     })
@@ -433,29 +478,71 @@ function layout({px,spread,lightX,lightY}){
     }
   }
 }
-let previousLayout=''
+let previousLayout='',previousInfo,idleKey,last=performance.now(),time=0
 readWatch()
-function loop(t){
-  const dt=Math.max(0,(t-last)/1000);last=t
-  const info=model.frame(dt,drag)
-  const key=[...screen('bezel'),...screen('case',[0,20,0]),...screen('crown'),info.px,info.spread,info.lightX,info.lightY].map(n=>n.toFixed(2)).join(',')+showLabels+state.drawer+state.solo+innerWidth+innerHeight
-  if(key!==previousLayout){layout(info);previousLayout=key}
-  if(hoverPoint){
-    const [x,y]=hoverPoint;hoverPoint=null
-    const id=pick(x,y)
+function hitResult(id,point,clicked){
+  if(clicked){
+    if(point!==clickPoint)return
+    clickPoint=null
+    if(id&&!state.solo)select(id)
+    else if(!id)closePanel()
+  }else if(point===hoverPoint&&!clickPoint){
+    hoverPoint=null
     state.hover=id
     canvas.style.cursor=id?'pointer':'grab'
+    tip.hidden=!id
     if(id){
+      const [x,y]=point
       tip.textContent=names[id][0]
-      tip.hidden=false
       tip.style.left=Math.min(x+15,innerWidth-tip.offsetWidth-8)+'px'
       tip.style.top=Math.min(y+15,innerHeight-42)+'px'
-    }else tip.hidden=true
+    }
   }
-  requestAnimationFrame(loop)
 }
+async function loop(t){
+  if(failed)return
+  const dt=Math.max(0,(t-last)/1000);last=t
+  if(state.run&&ready.size)time+=dt*state.speed
+  const size=model.viewport(),mobile=size.height>size.width*1.12
+  const pointer=clickPoint||hoverPoint,clicked=!!clickPoint
+  const orientation=model.saveCamera().orientation
+  const key=state.run?null:JSON.stringify([generation,state,orientation,size,drag,showLabels])
+  if(key&&key===idleKey&&!pointer&&!preparing&&previousLayout){
+    requestAnimationFrame(loop)
+    return
+  }
+  const request={
+    generation,id:currentWatch,state:{...state},orientation,
+    size,time,dt,dragging:drag,force:preparing,pointer,
+    anchors:tags.map(({id,point})=>[id,mobile&&id==='back'?[-12.6,9,1.2]:point]),
+    shadows:shadows.map(({id})=>id)
+  }
+  const revision=generation
+  try{
+    const result=await display.render(request,(phase,count)=>{
+      if(revision===generation)progress(phase,count)
+    })
+    if(revision!==generation||state.movement!==request.state.movement||state.solo!==request.state.solo){
+      result.image?.close()
+      return
+    }
+    idleKey=result.info?null:key
+    display.present(result.image)
+    if(preparing)finishLoading()
+    const info=result.info??previousInfo
+    const layoutKey=[...info.anchors.flat(),info.px,info.spread,info.lightX,info.lightY].map(n=>n.toFixed(2)).join(',')+showLabels+state.drawer+state.solo+innerWidth+innerHeight
+    if(layoutKey!==previousLayout){layout(info);previousLayout=layoutKey}
+    previousInfo=info
+    if(pointer)hitResult(result.hit,pointer,clicked)
+  }catch(error){
+    if(revision===generation)loadError(error)
+  }finally{
+    if(!failed)requestAnimationFrame(loop)
+  }
+}
+$('retry').onclick=()=>chooseWatch(currentWatch)
 document.fonts.ready.then(()=>previousLayout='')
 requestAnimationFrame(loop)
-
 }
-start()
+if(typeof document==='undefined')runWorker()
+else start(document.currentScript?.textContent)

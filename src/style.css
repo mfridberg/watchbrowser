@@ -5,7 +5,7 @@
 body,h1,h2,p{margin:0}
 body{font:14px Inter,Arial,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none}
 button,input{font:inherit;color:inherit;cursor:pointer}
-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:510;padding:0;border:0;background:transparent;transition:background .16s,color .16s;white-space:nowrap;touch-action:manipulation}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:510;padding:0;border:0;background:transparent;transition:background .16s;white-space:nowrap;touch-action:manipulation}
 button:hover,a:hover{color:var(--red)}
 button svg,i svg{width:20px;height:20px;display:block}
 [hidden]{display:none!important}
@@ -104,9 +104,13 @@ dialog .dismiss{position:absolute;right:20px;top:20px}
 dialog p{margin-top:12px;font-size:13px}
 dl{display:grid;grid-template-columns:32% auto;gap:10px;font-size:13px;border-block:1px solid var(--hair);padding:18px 0}
 dt{font-weight:600}dd{margin:0;color:#656562}
+.dimensions{grid-template-columns:repeat(4,1fr);gap:10px 4px;padding:14px 0 0;border-bottom:0}
+.dimensions dt{font-size:11px;font-weight:500;white-space:nowrap}
+.dimensions dd{margin-top:5px;font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
+dialog .measurement{margin:8px 0 13px;font-size:11px}
+@media(max-width:355px){.dimensions{grid-template-columns:repeat(2,1fr)}}
 .sources{display:flex;gap:14px;flex-wrap:wrap;margin-top:20px}
 a{font-size:12px;color:var(--red)}
-#error{position:absolute;inset:42% 10%;text-align:center}
 @media(min-width:801px) and (max-width:1070px){
   body.open .bar{gap:9px}
   body.open label{font-size:0;gap:0}
@@ -356,3 +360,38 @@ body.dark #viewer{
 @media(max-width:405px){.bar label{display:none}.bar{gap:4px}#background,#relight,#reset{width:28px}}
 @media(max-width:343px){.bar output{display:none}}
 @media(prefers-reduced-motion:reduce){#background svg{transition:none}}
+
+/* A watch can be selected again while the renderer prepares its first frame. */
+.preparing #labels,.preparing #shadows,.preparing #tooltip{visibility:hidden}
+.preparing #watch{cursor:progress}
+#loading{
+  position:absolute;z-index:2;top:50%;left:50%;transform:translate(-50%,-50%);
+  display:flex;align-items:center;gap:14px;min-width:min(256px,calc(100% - 24px));max-width:calc(100% - 24px);
+  background:color-mix(in srgb,var(--raised,#fff) 94%,transparent);
+  border:1px solid var(--hair);border-radius:18px;box-shadow:0 12px 42px #141a2221;
+  padding:16px 21px 16px 17px;pointer-events:none;backdrop-filter:blur(16px);
+  animation:reveal-status .15s ease-out both
+}
+#loading.cached{animation-delay:.18s}
+#loadTitle{display:block;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
+#loadStage{display:block;margin-top:4px;font-size:12px;color:var(--muted);white-space:nowrap}
+#retry{pointer-events:auto;font-weight:600;color:var(--red)}
+.loadDial{position:relative;width:38px;height:38px;flex:none;border-radius:50%;border:1.5px solid var(--ink)}
+.loadDial:before{
+  content:"";position:absolute;inset:2px;border-radius:50%;
+  background:repeating-conic-gradient(var(--ink) -1.5deg 1.5deg,transparent 1.5deg 30deg);
+  mask-image:radial-gradient(transparent 54%,#000 55%)
+}
+.loadDial i{position:absolute;inset:0;animation:wait-dial 2s linear infinite}
+.loadDial i:before,.loadDial i:after{content:"";position:absolute;left:50%;transform:translateX(-50%);background:var(--red)}
+.loadDial i:before{top:3px;height:20px;width:1.5px}
+.loadDial i:after{top:calc(50% - 2.5px);width:5px;height:5px;border-radius:50%}
+#loading.failed .loadDial{display:none}
+#loading.failed :is(#loadStage,#loadTitle){white-space:normal}
+@media(min-width:801px){body.open #loading{left:calc(50% - 174px)}}
+@media(max-width:800px){body.open #loading{top:38%}}
+@keyframes wait-dial{to{transform:rotate(360deg)}}
+@keyframes reveal-status{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  .loadDial i,#loading{animation:none}
+}
